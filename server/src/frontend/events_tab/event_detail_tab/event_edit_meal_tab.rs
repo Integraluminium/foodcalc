@@ -9,6 +9,7 @@ use axum::{
 };
 use bigdecimal::BigDecimal;
 use foodlib_new::auth_context::AuthCtx;
+use foodlib_new::types::decimal::Amount;
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
