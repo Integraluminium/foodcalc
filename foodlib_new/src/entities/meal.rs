@@ -30,7 +30,7 @@ pub struct NewMeal {
     pub place_id: i32,
     pub start_time: OffsetDateTime,
     pub end_time: OffsetDateTime,
-    pub energy: BigDecimal,
+    pub energy: Amount,
     pub servings: i32,
     pub comment: Option<String>,
 }

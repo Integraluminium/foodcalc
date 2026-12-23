@@ -14,7 +14,7 @@ pub struct Ingredient {
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewIngredient {
     pub name: String,
-    pub energy: BigDecimal,
+    pub energy: Amount,
     pub comment: Option<String>,
     pub group_id: i32,
 }
@@ -66,9 +66,9 @@ pub struct IngredientSource {
 pub struct NewIngredientSource {
     pub ingredient_id: i32,
     pub store_id: i32,
-    pub package_size: BigDecimal,
+    pub package_size: Amount,
     pub unit_id: i32,
-    pub price: BigDecimal,
+    pub price: Money,
     pub url: Option<String>,
     pub comment: Option<String>,
 }

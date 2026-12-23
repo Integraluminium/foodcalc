@@ -84,7 +84,7 @@ async fn test_add_meal(pool: PgPool) {
         place_id: 1,
         start_time,
         end_time,
-        energy: BigDecimal::from(1500),
+        energy: Amount::from(1500),
         servings: 8,
         comment: Some("New meal".to_string()),
     })

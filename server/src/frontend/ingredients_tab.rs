@@ -65,7 +65,7 @@ pub struct IngredientForm {
     #[serde(default, deserialize_with = "super::empty_as_none")]
     id: Option<i32>,
     name: String,
-    energy: BigDecimal,
+    energy: Amount,
     comment: Option<String>,
     #[serde(default, deserialize_with = "super::empty_as_none")]
     group_id: Option<i32>,

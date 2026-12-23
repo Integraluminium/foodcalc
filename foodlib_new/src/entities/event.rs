@@ -25,7 +25,7 @@ pub struct Event {
 pub struct NewEvent {
     pub name: String,
     pub comment: Option<String>,
-    pub budget: Option<BigDecimal>,
+    pub budget: Option<Money>,
     pub group_id: i32,
 }
 
