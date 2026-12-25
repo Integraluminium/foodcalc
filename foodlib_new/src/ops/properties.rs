@@ -130,14 +130,14 @@ impl PropertyOps {
     }
 
     // Property assignment operations
-    pub async fn assign_to_ingredient(&self, ingredient_id: i32, property_id: PropertyId) -> Result<()> {
+    pub async fn assign_to_ingredient(&self, ingredient_id: IngredientId, property_id: PropertyId) -> Result<()> {
         sqlx::query!(
             r#"
             INSERT INTO ingredient_properties (ingredient_id, property_id)
             VALUES ($1, $2)
             ON CONFLICT DO NOTHING
             "#,
-            ingredient_id,
+            ingredient_id.get(),
             property_id.get()
         )
         .execute(&*self.pool)
