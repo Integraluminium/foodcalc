@@ -495,7 +495,7 @@ impl EventOps {
               AND mc.article_number IS NOT NULL
             "#,
             tour_id.get(),
-            METRO_STORE_ID,
+            METRO_STORE_ID.get(),
         )
         .fetch_all(&*self.pool)
         .await?;

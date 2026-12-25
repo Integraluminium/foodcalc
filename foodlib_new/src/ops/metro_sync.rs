@@ -15,10 +15,10 @@ use crate::ops::allergens::AllergenOps;
 
 use metro_scrape::article::{Article, Bundle};
 use metro_scrape::request::fetch_articles_from_urls;
-use crate::types::domain_id::IngredientId;
+use crate::types::domain_id::{IngredientId, IngredientSourceId, StoreId};
 
 /// Metro is `store_id = 0` per legacy `foodlib::ingredients::METRO`.
-pub const METRO_STORE_ID: i32 = 0;
+pub const METRO_STORE_ID: StoreId = StoreId(0);
 
 /// Package weight of a bundle in kilograms.
 ///
@@ -74,7 +74,7 @@ pub struct MetroSyncOps {
 
 #[derive(Debug, Clone)]
 struct MetroSource {
-    ingredient_source_id: i32,
+    ingredient_source_id: IngredientSourceId,
     ingredient_id: IngredientId,
     ingredient_name: String,
     url: String,
@@ -215,10 +215,10 @@ impl MetroSyncOps {
     /// non-Metro ingredients (e.g. items purchased only at Edna or IKEA) are
     /// preserved.
     async fn wipe_metro_ingredient_properties(&self, sources: &[MetroSource]) -> Result<usize> {
-        let ingredient_ids: Vec<i32> = sources.iter().map(|s| s.ingredient_id.get()).collect();
+        let unwrapped_ingredient_ids: Vec<i32> = sources.iter().map(|s| s.ingredient_id.get()).collect();
         let rec = sqlx::query!(
             r#"DELETE FROM ingredient_properties WHERE ingredient_id = ANY($1)"#,
-            &ingredient_ids,
+            &unwrapped_ingredient_ids,
         )
         .execute(&*self.pool)
         .await?;
@@ -229,12 +229,16 @@ impl MetroSyncOps {
         let rows: Vec<MetroSource> = match ingredient_id {
             Some(id) => sqlx::query!(
                 r#"
-                SELECT s.ingredient_source_id, s.ingredient_id, i.name AS ingredient_name, s.url
+                SELECT
+                    s.ingredient_source_id as "ingredient_source_id: IngredientSourceId",
+                    s.ingredient_id as "ingredient_id: IngredientId",
+                    i.name AS ingredient_name,
+                    s.url
                 FROM ingredient_sources s
                 JOIN ingredients i ON i.ingredient_id = s.ingredient_id
                 WHERE s.store_id = $1 AND s.url IS NOT NULL AND s.url <> '' AND s.ingredient_id = $2
                 "#,
-                METRO_STORE_ID,
+                METRO_STORE_ID.get(),
                 id.get(),
             )
             .fetch_all(&*self.pool)
@@ -242,26 +246,30 @@ impl MetroSyncOps {
             .into_iter()
             .map(|r| MetroSource {
                 ingredient_source_id: r.ingredient_source_id,
-                ingredient_id: IngredientId(r.ingredient_id),
+                ingredient_id: r.ingredient_id,
                 ingredient_name: r.ingredient_name,
                 url: r.url.unwrap_or_default(),
             })
             .collect(),
             None => sqlx::query!(
                 r#"
-                SELECT s.ingredient_source_id, s.ingredient_id, i.name AS ingredient_name, s.url
+                 SELECT
+                    s.ingredient_source_id as "ingredient_source_id: IngredientSourceId",
+                    s.ingredient_id as "ingredient_id: IngredientId",
+                    i.name AS ingredient_name,
+                    s.url
                 FROM ingredient_sources s
                 JOIN ingredients i ON i.ingredient_id = s.ingredient_id
                 WHERE s.store_id = $1 AND s.url IS NOT NULL AND s.url <> ''
                 "#,
-                METRO_STORE_ID,
+                METRO_STORE_ID.get(),
             )
             .fetch_all(&*self.pool)
             .await?
             .into_iter()
             .map(|r| MetroSource {
                 ingredient_source_id: r.ingredient_source_id,
-                ingredient_id: IngredientId(r.ingredient_id),
+                ingredient_id: r.ingredient_id,
                 ingredient_name: r.ingredient_name,
                 url: r.url.unwrap_or_default(),
             })
@@ -339,7 +347,7 @@ impl MetroSyncOps {
                 category = EXCLUDED.category,
                 article_number = EXCLUDED.article_number
             "#,
-            source.ingredient_source_id,
+            source.ingredient_source_id.get(),
             category,
             article_number,
         )
@@ -375,7 +383,7 @@ impl MetroSyncOps {
             "#,
             price_bd,
             weight,
-            source.ingredient_source_id,
+            source.ingredient_source_id.get(),
         )
         .execute(&*self.pool)
         .await?;
