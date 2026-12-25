@@ -7,7 +7,7 @@ use bigdecimal::BigDecimal;
 use foodlib_new::auth::AuthBackend;
 use foodlib_new::auth_context::AuthCtx;
 use foodlib_new::ingredient::IngredientWithSource;
-use foodlib_new::types::domain_id::{GroupId, IngredientId, StoreId};
+use foodlib_new::types::domain_id::{GroupId, IngredientId, IngredientSourceId, StoreId};
 use foodlib_new::ops::units::KILOGRAM_UNIT_ID;
 use foodlib_new::user::User;
 use foodlib_new::{
@@ -172,7 +172,7 @@ async fn add_source(
 async fn update_source(
     foodlib: FoodLib,
     user: User,
-    Path((ingredient_id, source_id)): Path<(IngredientId, i32)>,
+    Path((ingredient_id, source_id)): Path<(IngredientId, IngredientSourceId)>,
     Form(data): Form<SourceData>,
 ) -> MResponse {
     assert_can_edit_sources(&foodlib, &user, ingredient_id).await?;
@@ -193,7 +193,7 @@ async fn update_source(
 async fn delete_source(
     foodlib: FoodLib,
     user: User,
-    Path((ingredient_id, source_id)): Path<(IngredientId, i32)>,
+    Path((ingredient_id, source_id)): Path<(IngredientId, IngredientSourceId)>,
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
     let user_groups = foodlib.users().get_user_groups(user.id).await?;

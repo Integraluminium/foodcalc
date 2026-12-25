@@ -1,6 +1,6 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
-use crate::types::domain_id::{GroupId, IngredientId, StoreId, UnitId};
+use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, StoreId, UnitId};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Ingredient {
@@ -52,7 +52,7 @@ impl From<Ingredient> for IngredientWithSource {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IngredientSource {
-    pub id: i32,
+    pub id: IngredientSourceId,
     pub ingredient_id: IngredientId,
     pub store_id: StoreId,
     pub package_size: BigDecimal,
@@ -89,6 +89,6 @@ pub struct IngredientProperty {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IngredientCategory {
-    pub ingredient_source_id: i32,
+    pub ingredient_source_id: IngredientSourceId,
     pub category: String,
 }

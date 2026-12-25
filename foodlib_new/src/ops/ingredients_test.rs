@@ -3,7 +3,7 @@ use pretty_assertions::assert_eq;
 use std::str::FromStr;
 
 use crate::{entities::ingredient::*, error::Error, ops::ingredients::IngredientOps};
-use crate::types::domain_id::{GroupId, IngredientId, StoreId, UnitId};
+use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, StoreId, UnitId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_ingredient(pool: sqlx::PgPool) {
@@ -142,7 +142,7 @@ async fn test_ingredient_sources(pool: sqlx::PgPool) {
     };
 
     let created = ops.add_source(source.clone()).await.unwrap();
-    assert!(created.id > 0);
+    assert!(created.id > IngredientSourceId(0));
     assert_eq!(created.ingredient_id, source.ingredient_id);
     assert_eq!(created.price, source.price);
 
@@ -187,7 +187,7 @@ async fn test_ingredient_weights(pool: sqlx::PgPool) {
     assert!(weights.contains(&updated));
 
     // Test deleting weight
-    ops.delete_weight(IngredientId(1), 4).await.unwrap();
+    ops.delete_weight(IngredientId(1), UnitId(4)).await.unwrap();
     let weights = ops.get_weights(IngredientId(1)).await.unwrap();
     assert!(!weights.contains(&weight));
 }
@@ -197,7 +197,7 @@ async fn test_ingredient_categories(pool: sqlx::PgPool) {
     let ops = IngredientOps::new(pool.into());
 
     let category = IngredientCategory {
-        ingredient_source_id: 1,
+        ingredient_source_id: IngredientSourceId(1),
         category: "Test Category".to_string(),
     };
 
@@ -206,12 +206,12 @@ async fn test_ingredient_categories(pool: sqlx::PgPool) {
     assert_eq!(created, category);
 
     // Test getting category
-    let fetched = ops.get_category(1).await.unwrap().unwrap();
+    let fetched = ops.get_category(IngredientSourceId(1)).await.unwrap().unwrap();
     assert_eq!(fetched, category);
 
     // Test updating existing category
     let updated = IngredientCategory {
-        ingredient_source_id: 1,
+        ingredient_source_id: IngredientSourceId(1),
         category: "Updated Category".to_string(),
     };
     let result = ops.set_category(updated.clone()).await.unwrap();

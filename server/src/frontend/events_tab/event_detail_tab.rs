@@ -152,7 +152,7 @@ async fn render_meal_prices(
 pub async fn delete_override_dialog(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, source_id)): Path<(EventId, i32)>,
+    Path((event_id, source_id)): Path<(EventId, IngredientSourceId)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     let overrides = foodlib.events().get_source_overrides(event_id).await?;
@@ -178,7 +178,7 @@ pub async fn delete_override_dialog(
 pub async fn delete_override(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, source_id)): Path<(EventId, i32)>,
+    Path((event_id, source_id)): Path<(EventId, IngredientSourceId)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     foodlib
@@ -526,7 +526,7 @@ async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<i32>) -> MRespo
 
 use bigdecimal::BigDecimal;
 use std::collections::HashMap;
-use foodlib_new::types::domain_id::{EventId, GroupId, StoreId};
+use foodlib_new::types::domain_id::{EventId, GroupId, IngredientSourceId, StoreId};
 
 async fn render_ingredients_without_tours(
     foodlib: FoodLib,

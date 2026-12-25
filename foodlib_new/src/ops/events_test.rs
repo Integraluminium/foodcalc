@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
 use time::macros::datetime;
-use crate::types::domain_id::{EventId, GroupId, IngredientId, StoreId};
+use crate::types::domain_id::{EventId, GroupId, IngredientId, IngredientSourceId, StoreId};
 
 #[sqlx::test(fixtures("minimal", "complex_events"))]
 async fn test_shopping_list_with_source_overrides(pool: PgPool) {
@@ -257,21 +257,21 @@ async fn test_source_override_management(pool: PgPool) {
     let ops = EventOps::new(Arc::new(pool));
 
     // Add new override
-    let override_ = ops.set_source_override(EventId(101), 100).await.ok();
+    let override_ = ops.set_source_override(EventId(101), IngredientSourceId(100)).await.ok();
     assert_eq!(
         override_,
         Some(SourceOverride {
             event_id: EventId(101),
-            source_id: 100
+            source_id: IngredientSourceId(100)
         })
     );
 
     // Get all overrides
     let overrides = ops.get_source_overrides(EventId(101)).await.unwrap();
-    assert!(overrides.iter().any(|o| o.source_id == 100));
+    assert!(overrides.iter().any(|o| o.source_id == IngredientSourceId(100)));
 
     // Delete override
-    ops.delete_source_override(EventId(101), 100).await.unwrap();
+    ops.delete_source_override(EventId(101), IngredientSourceId(100)).await.unwrap();
     let overrides = ops.get_source_overrides(EventId(101)).await.unwrap();
-    assert!(!overrides.iter().any(|o| o.source_id == 100));
+    assert!(!overrides.iter().any(|o| o.source_id == IngredientSourceId(100)));
 }

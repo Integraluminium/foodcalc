@@ -3,7 +3,7 @@
 use crate::{entities::ingredient::*, error::Result, recipe::Recipe, Error};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, IngredientId};
+use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, UnitId};
 
 /// Water (`ingredient_id = 4` in production). Comes from the tap, so it never
 /// needs a shopping tour.
@@ -322,7 +322,7 @@ impl IngredientOps {
             source.price,
             source.url,
             source.comment,
-            source.id
+            source.id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -330,13 +330,13 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn delete_source(&self, id: i32) -> Result<()> {
+    pub async fn delete_source(&self, id: IngredientSourceId) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
         // First delete any category information
         sqlx::query!(
             r#"DELETE FROM metro_categories WHERE ingredient_source_id = $1"#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
@@ -344,7 +344,7 @@ impl IngredientOps {
         // Then delete the source
         sqlx::query!(
             r#"DELETE FROM ingredient_sources WHERE ingredient_source_id = $1"#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
@@ -415,11 +415,11 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn delete_weight(&self, ingredient_id: IngredientId, unit_id: i32) -> Result<()> {
+    pub async fn delete_weight(&self, ingredient_id: IngredientId, unit_id: UnitId) -> Result<()> {
         sqlx::query!(
             r#"DELETE FROM weights WHERE ingredient_id = $1 AND unit_id = $2"#,
             ingredient_id.get(),
-            unit_id
+            unit_id.get()
         )
         .execute(&*self.pool)
         .await?;
@@ -503,7 +503,7 @@ impl IngredientOps {
             SET category = $2
             RETURNING ingredient_source_id, category
             "#,
-            category.ingredient_source_id,
+            category.ingredient_source_id.get(),
             category.category,
         )
         .fetch_one(&*self.pool)
@@ -512,7 +512,7 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn get_category(&self, source_id: i32) -> Result<Option<IngredientCategory>> {
+    pub async fn get_category(&self, source_id: IngredientSourceId) -> Result<Option<IngredientCategory>> {
         let row = sqlx::query_as!(
             IngredientCategory,
             r#"
@@ -520,7 +520,7 @@ impl IngredientOps {
             FROM metro_categories
             WHERE ingredient_source_id = $1
             "#,
-            source_id
+            source_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?;

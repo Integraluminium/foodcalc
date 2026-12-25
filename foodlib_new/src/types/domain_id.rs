@@ -67,7 +67,7 @@ make_id!(EventId: i32);
 make_id!(RecipeId: i32);
 make_id!(RecipeStepId: i32);
 make_id!(IngredientId: i32);
-// make_id!(IngredientSourceId: i32);
+make_id!(IngredientSourceId: i32);
 make_id!(StoreId: i32);
 make_id!(UnitId: i32);
 // make_id!(InventoryId: i32);
