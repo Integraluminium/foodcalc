@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
-use crate::types::domain_id::{IngredientId, RecipeId};
+use crate::types::domain_id::{IngredientId, PropertyId, RecipeId};
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Property {
-    pub id: i32,
+    pub id: PropertyId,
     pub name: String,
 }
 

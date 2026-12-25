@@ -7,7 +7,7 @@ use crate::{
     entities::property::*,
     error::{Error, Result},
 };
-use crate::types::domain_id::{IngredientId, RecipeId};
+use crate::types::domain_id::{IngredientId, PropertyId, RecipeId};
 
 #[derive(Clone)]
 pub struct PropertyOps {
@@ -35,7 +35,7 @@ impl PropertyOps {
         Ok(row)
     }
 
-    pub async fn get(&self, id: i32) -> Result<Property> {
+    pub async fn get(&self, id: PropertyId) -> Result<Property> {
         let row = sqlx::query_as!(
             Property,
             r#"
@@ -43,7 +43,7 @@ impl PropertyOps {
             FROM food_properties 
             WHERE property_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -77,7 +77,7 @@ impl PropertyOps {
             RETURNING property_id as "id", name
             "#,
             property.name,
-            property.id
+            property.id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -85,7 +85,7 @@ impl PropertyOps {
         Ok(row)
     }
 
-    pub async fn delete(&self, id: i32) -> Result<()> {
+    pub async fn delete(&self, id: PropertyId) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
         // First delete ingredient associations
@@ -94,7 +94,7 @@ impl PropertyOps {
             DELETE FROM ingredient_properties 
             WHERE property_id = $1
             "#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
@@ -105,7 +105,7 @@ impl PropertyOps {
             DELETE FROM food_properties 
             WHERE property_id = $1
             "#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
@@ -130,7 +130,7 @@ impl PropertyOps {
     }
 
     // Property assignment operations
-    pub async fn assign_to_ingredient(&self, ingredient_id: i32, property_id: i32) -> Result<()> {
+    pub async fn assign_to_ingredient(&self, ingredient_id: i32, property_id: PropertyId) -> Result<()> {
         sqlx::query!(
             r#"
             INSERT INTO ingredient_properties (ingredient_id, property_id)
@@ -138,7 +138,7 @@ impl PropertyOps {
             ON CONFLICT DO NOTHING
             "#,
             ingredient_id,
-            property_id
+            property_id.get()
         )
         .execute(&*self.pool)
         .await?;
@@ -146,14 +146,14 @@ impl PropertyOps {
         Ok(())
     }
 
-    pub async fn remove_from_ingredient(&self, ingredient_id: IngredientId, property_id: i32) -> Result<()> {
+    pub async fn remove_from_ingredient(&self, ingredient_id: IngredientId, property_id: PropertyId) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM ingredient_properties 
             WHERE ingredient_id = $1 AND property_id = $2
             "#,
             ingredient_id.get(),
-            property_id
+            property_id.get()
         )
         .execute(&*self.pool)
         .await?;
@@ -250,8 +250,10 @@ impl PropertyOps {
             .collect();
         derived.sort();
         derived.dedup();
+
+        let default_property = PropertyId(0);
         for name in derived {
-            properties.push(Property { id: 0, name });
+            properties.push(Property { id: default_property, name });
         }
         properties.sort_by(|a, b| a.name.cmp(&b.name));
 

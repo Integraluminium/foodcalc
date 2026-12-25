@@ -7,7 +7,7 @@ use bigdecimal::BigDecimal;
 use foodlib_new::auth::AuthBackend;
 use foodlib_new::auth_context::AuthCtx;
 use foodlib_new::ingredient::IngredientWithSource;
-use foodlib_new::types::domain_id::{GroupId, IngredientId, IngredientSourceId, StoreId};
+use foodlib_new::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, StoreId};
 use foodlib_new::ops::units::KILOGRAM_UNIT_ID;
 use foodlib_new::user::User;
 use foodlib_new::{
@@ -625,7 +625,7 @@ async fn properties_dialog(foodlib: FoodLib, user: Option<User>, id: Path<Ingred
 async fn delete_property(
     foodlib: FoodLib,
     user: User,
-    Path((ingredient_id, property_id)): Path<(IngredientId, i32)>,
+    Path((ingredient_id, property_id)): Path<(IngredientId, PropertyId)>,
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
     let user_group_ids: Vec<GroupId> = foodlib

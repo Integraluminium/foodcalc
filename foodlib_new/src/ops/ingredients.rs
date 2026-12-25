@@ -3,7 +3,7 @@
 use crate::{entities::ingredient::*, error::Result, recipe::Recipe, Error};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, UnitId};
+use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, UnitId};
 
 /// Water (`ingredient_id = 4` in production). Comes from the tap, so it never
 /// needs a shopping tour.
@@ -453,7 +453,7 @@ impl IngredientOps {
             RETURNING ingredient_id, property_id
             "#,
             property.ingredient_id.get(),
-            property.property_id,
+            property.property_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -461,14 +461,14 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn delete_property(&self, ingredient_id: IngredientId, property_id: i32) -> Result<()> {
+    pub async fn delete_property(&self, ingredient_id: IngredientId, property_id: PropertyId) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM ingredient_properties 
             WHERE ingredient_id = $1 AND property_id = $2
             "#,
             ingredient_id.get(),
-            property_id
+            property_id.get()
         )
         .execute(&*self.pool)
         .await?;
