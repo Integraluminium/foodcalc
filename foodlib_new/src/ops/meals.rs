@@ -299,7 +299,7 @@ impl MealOps {
     /// Remove a meal by its event, recipe, place, and start time.
     pub async fn remove_meal_by_reference(
         &self,
-        event_id: i32,
+        event_id: EventId,
         recipe_id: RecipeId,
         place_id: PlaceId,
         start_time: OffsetDateTime,
@@ -313,7 +313,7 @@ impl MealOps {
                     place_id = $3 AND
                     start_time = $4
             "#,
-            event_id,
+            event_id.get(),
             recipe_id.get(),
             place_id.get(),
             start_time,

@@ -119,7 +119,7 @@ async fn test_remove_meal_by_reference(pool: PgPool) {
     let ops = MealOps::new(Arc::new(pool));
 
     ops.remove_meal_by_reference(
-        1,
+        EventId(1),
         RecipeId(1),
         PlaceId(1),
         time::macros::datetime!(2024-12-04 18:00).assume_utc(),
