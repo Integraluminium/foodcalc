@@ -146,11 +146,18 @@ impl ExportOps {
         Ok(info)
     }
 
-    pub async fn fetch_food_prep_recipe(&self, prep_id: i32) -> Result<RecipeInfo> {
+    pub async fn fetch_food_prep_recipe(&self, prep_id: FoodPrepId) -> Result<RecipeInfo> {
         let prep = sqlx::query_as!(
-            crate::entities::event::FoodPrep,
-            r#"SELECT prep_id as id, event_id as "event_id: EventId", recipe_id, prep_date, use_from, use_until FROM food_prep WHERE prep_id = $1"#,
-            prep_id
+            crate::entities::event::FoodPrep, r#"
+                SELECT
+                    prep_id as id,
+                    event_id as "event_id: EventId",
+                    recipe_id,
+                    prep_date,
+                    use_from,
+                    use_until FROM food_prep WHERE prep_id = $1
+                    "#,
+            prep_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -161,7 +168,7 @@ impl ExportOps {
 
         let weight = sqlx::query!(
             r#"SELECT COALESCE(SUM(weight), 0) as "total_weight!" FROM prep_ingredients_with_duplicates WHERE prep_id = $1"#,
-            prep_id
+            prep_id.get()
         )
         .fetch_one(&*self.pool)
         .await?
@@ -521,7 +528,7 @@ impl ExportOps {
     /// For a prep task, resolve which event meals consume it and each meal's
     /// share of the prepped weight (as a percentage). Aggregated by downstream
     /// recipe name so multiple servings of the same dish collapse into one entry.
-    async fn fetch_prep_allocation(&self, prep_id: i32) -> Result<Vec<(String, f64)>> {
+    async fn fetch_prep_allocation(&self, prep_id: FoodPrepId) -> Result<Vec<(String, f64)>> {
         let rows = sqlx::query!(
             r#"
             SELECT r.name as "recipe!", sum(eibptr.weight) as "weight!"
@@ -536,7 +543,7 @@ impl ExportOps {
             WHERE pi.prep_id = $1
             GROUP BY r.name
             "#,
-            prep_id
+            prep_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;

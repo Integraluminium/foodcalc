@@ -236,7 +236,7 @@ pub async fn export_recipe_pdf(
 
 pub async fn export_food_prep_pdf(
     State(state): State<MyAppState>,
-    Path(prep_id): Path<i32>,
+    Path(prep_id): Path<FoodPrepId>,
 ) -> Result<([(axum::http::HeaderName, String); 2], Vec<u8>)> {
     let recipe_info = state.export().fetch_food_prep_recipe(prep_id).await?;
     let title = format!("{}_prep", recipe_info.name);
@@ -526,7 +526,7 @@ async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<MealId>) -> MRe
 
 use bigdecimal::BigDecimal;
 use std::collections::HashMap;
-use foodlib_new::types::domain_id::{EventId, GroupId, IngredientSourceId, MealId, StoreId};
+use foodlib_new::types::domain_id::{EventId, FoodPrepId, GroupId, IngredientSourceId, MealId, StoreId};
 
 async fn render_ingredients_without_tours(
     foodlib: FoodLib,
