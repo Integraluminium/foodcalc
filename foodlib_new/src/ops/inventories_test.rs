@@ -3,7 +3,7 @@
 use crate::{entities::inventory::*, error::Error, ops::inventories::InventoryOps};
 use bigdecimal::BigDecimal;
 use pretty_assertions::assert_eq;
-use crate::types::domain_id::{GroupId, IngredientId};
+use crate::types::domain_id::{GroupId, IngredientId, InventoryId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_inventory(pool: sqlx::PgPool) {
@@ -16,7 +16,7 @@ async fn test_create_inventory(pool: sqlx::PgPool) {
 
     let created = ops.create(inventory.clone()).await.unwrap();
     assert_eq!(created.name, inventory.name);
-    assert!(created.id > 0);
+    assert!(created.id > InventoryId(0));
 
     // Verify it exists in DB
     let fetched = ops.get(created.id).await.unwrap();
@@ -83,13 +83,13 @@ async fn test_list_inventories(pool: sqlx::PgPool) {
         .iter()
         .find(|i| i.name == "Main Pantry")
         .unwrap();
-    assert_eq!(main_pantry.id, 1);
+    assert_eq!(main_pantry.id, InventoryId(1));
 
     let backup_storage = inventories
         .iter()
         .find(|i| i.name == "Backup Storage")
         .unwrap();
-    assert_eq!(backup_storage.id, 2);
+    assert_eq!(backup_storage.id, InventoryId(2));
 }
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
@@ -98,7 +98,7 @@ async fn test_inventory_items(pool: sqlx::PgPool) {
 
     // Test adding item
     let item = InventoryItem {
-        inventory_id: 1,
+        inventory_id: InventoryId(1),
         ingredient_id: IngredientId(1),
         amount: BigDecimal::from(100),
     };
@@ -113,13 +113,13 @@ async fn test_inventory_items(pool: sqlx::PgPool) {
     assert_eq!(result, updated);
 
     // Test fetching items
-    let items = ops.get_items(1).await.unwrap();
+    let items = ops.get_items(InventoryId(1)).await.unwrap();
     let mut updated: InventoryItemWithName = updated.into();
     updated.name = "Pasta".into();
     assert!(items.contains(&updated));
 
     // Test deleting item
-    ops.delete_item(1, IngredientId(1)).await.unwrap();
-    let items = ops.get_items(1).await.unwrap();
+    ops.delete_item(InventoryId(1), IngredientId(1)).await.unwrap();
+    let items = ops.get_items(InventoryId(1)).await.unwrap();
     assert!(!items.iter().any(|x| x.ingredient_id == item.ingredient_id));
 }

@@ -4,7 +4,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId, RecipeId, IngredientId, IngredientSourceId, StoreId, UserId};
+use crate::types::domain_id::{EventId, GroupId, RecipeId, IngredientId, IngredientSourceId, StoreId, UserId, InventoryId};
 
 /// Operations for managing events and their associated data
 pub struct EventOps {
@@ -306,7 +306,7 @@ impl EventOps {
                 VALUES ($1, $2)
                 "#,
                 new_event.id.get(),
-                inventory.inventory_id,
+                inventory.inventory_id.get(),
             )
             .execute(&mut *tx)
             .await?;
@@ -923,16 +923,18 @@ impl EventOps {
     }
 
     /// Associates an inventory with an event
-    pub async fn add_inventory(&self, event_id: EventId, inventory_id: i32) -> Result<EventInventory> {
+    pub async fn add_inventory(&self, event_id: EventId, inventory_id: InventoryId) -> Result<EventInventory> {
         let record = sqlx::query_as!(
             EventInventory,
             r#"
             INSERT INTO event_inventories (event_id, inventory_id)
             VALUES ($1, $2)
-            RETURNING event_id, inventory_id
+            RETURNING
+                event_id as "event_id: EventId",
+                inventory_id as "inventory_id: InventoryId"
             "#,
             event_id.get(),
-            inventory_id
+            inventory_id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -941,14 +943,14 @@ impl EventOps {
     }
 
     /// Removes an inventory association from an event
-    pub async fn remove_inventory(&self, event_id: EventId, inventory_id: i32) -> Result<()> {
+    pub async fn remove_inventory(&self, event_id: EventId, inventory_id: InventoryId) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM event_inventories 
             WHERE event_id = $1 AND inventory_id = $2
             "#,
             event_id.get(),
-            inventory_id
+            inventory_id.get()
         )
         .execute(&*self.pool)
         .await?;

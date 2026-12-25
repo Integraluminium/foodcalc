@@ -8,7 +8,7 @@ use crate::auth::AuthSession;
 use crate::entities::user::User;
 use crate::error::{Error, Result};
 use crate::FoodLib;
-use crate::types::domain_id::{EventId, GroupId, RecipeId};
+use crate::types::domain_id::{EventId, GroupId, InventoryId, RecipeId};
 
 /// Authenticated user together with the IDs of every group they belong to.
 ///
@@ -81,10 +81,10 @@ impl AuthCtx {
         self.assert_group(group_id)
     }
 
-    pub async fn assert_can_edit_inventory(&self, inventory_id: i32) -> Result<()> {
+    pub async fn assert_can_edit_inventory(&self, inventory_id: InventoryId) -> Result<()> {
         let group_id = sqlx::query_scalar!(
             r#"SELECT group_id as "group_id: GroupId" FROM inventories WHERE inventory_id = $1"#,
-            inventory_id
+            inventory_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?

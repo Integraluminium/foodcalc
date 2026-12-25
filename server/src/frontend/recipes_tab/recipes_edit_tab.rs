@@ -231,7 +231,7 @@ async fn handle_step_reorder(
 pub async fn handle_ingredient_delete(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((recipe_id, ingredient_id)): Path<(RecipeId, i32)>,
+    Path((recipe_id, ingredient_id)): Path<(RecipeId, IngredientId)>,
 ) -> MResponse {
     ctx.assert_can_edit_recipe(recipe_id).await?;
     foodlib

@@ -70,7 +70,7 @@ make_id!(IngredientId: i32);
 make_id!(IngredientSourceId: i32);
 make_id!(StoreId: i32);
 make_id!(UnitId: i32);
-// make_id!(InventoryId: i32);
+make_id!(InventoryId: i32);
 // make_id!(PropertyId: i32);
 // make_id!(MealId: i32);
 // make_id!(PlaceId: i32);

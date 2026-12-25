@@ -200,7 +200,7 @@ async fn test_recipe_ingredients(pool: PgPool) {
         .expect("Failed to update ingredient");
 
     // Delete ingredient
-    ops.delete_ingredient(RecipeId(1), (4))
+    ops.delete_ingredient(RecipeId(1), IngredientId(4))
         .await
         .expect("Failed to delete ingredient");
 
@@ -218,7 +218,7 @@ async fn test_search_by_ingredients(pool: PgPool) {
     // Search for recipes containing flour (id: 5) and eggs (id: 7)
     // Should find Basic Cake (id: 2)
     let results = ops
-        .search_by_ingredients(&[5, 7], Some(10))
+        .search_by_ingredients(&[IngredientId(5), IngredientId(7)], Some(10))
         .await
         .expect("Failed to search recipes");
 
@@ -229,7 +229,7 @@ async fn test_search_by_ingredients(pool: PgPool) {
     // Search for recipes containing tomatoes (id: 2)
     // Should find Tomato Sauce (id: 3)
     let results = ops
-        .search_by_ingredients(&[2], Some(10))
+        .search_by_ingredients(&[IngredientId(2)], Some(10))
         .await
         .expect("Failed to search recipes");
 
@@ -239,7 +239,7 @@ async fn test_search_by_ingredients(pool: PgPool) {
     // Search for pasta (id: 1) and tomatoes (id: 2)
     // Should find both Simple Pasta (id: 1) and Tomato Sauce (id: 3)
     let results = ops
-        .search_by_ingredients(&[1, 2], Some(10))
+        .search_by_ingredients(&[IngredientId(1), IngredientId(2)], Some(10))
         .await
         .expect("Failed to search recipes");
 

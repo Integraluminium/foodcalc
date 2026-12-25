@@ -13,7 +13,7 @@ use maud::{html, Markup};
 use num::{ToPrimitive, Zero};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-use foodlib_new::types::domain_id::{EventId, IngredientId, StoreId};
+use foodlib_new::types::domain_id::{EventId, IngredientId, InventoryId, StoreId};
 use crate::{
     frontend::{events_tab::event_detail_tab, IResponse, MResponse},
     FoodLib, MyAppState,
@@ -587,7 +587,7 @@ fn calculate_subtraction(available: &BigDecimal, remaining: &BigDecimal) -> BigD
 async fn toggle_inventory(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path((event_id, inventory_id)): Path<(EventId, i32)>,
+    Path((event_id, inventory_id)): Path<(EventId, InventoryId)>,
     Form(form): Form<ToggleForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -627,7 +627,7 @@ async fn update_inventory(foodlib: FoodLib, ctx: AuthCtx, Path(tour_id): Path<i3
 async fn calculate_inventory_changes(
     lib: &foodlib_new::FoodLib,
     tour_id: i32,
-) -> Result<Vec<(String, i32, String, IngredientId, BigDecimal, BigDecimal, BigDecimal)>> {
+) -> Result<Vec<(String, InventoryId, String, IngredientId, BigDecimal, BigDecimal, BigDecimal)>> {
     let tour = lib.events().get_shopping_tour(tour_id).await?;
     let inventory_ops = lib.inventories();
 

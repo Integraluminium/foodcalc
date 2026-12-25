@@ -244,14 +244,14 @@ impl RecipeOps {
         Ok(ingredient)
     }
 
-    pub async fn delete_ingredient(&self, recipe_id: RecipeId, ingredient_id: i32) -> Result<()> {
+    pub async fn delete_ingredient(&self, recipe_id: RecipeId, ingredient_id: IngredientId) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM recipe_ingredients 
             WHERE recipe_id = $1 AND ingredient_id = $2
             "#,
             recipe_id.get(),
-            ingredient_id,
+            ingredient_id.get(),
         )
         .execute(&*self.pool)
         .await?;
@@ -548,9 +548,10 @@ impl RecipeOps {
 
     pub async fn search_by_ingredients(
         &self,
-        ingredients: &[i32],
+        ingredients: &[IngredientId],
         limit: Option<i64>,
     ) -> Result<Vec<Recipe>> {
+        let unwrapped_ingredients: Vec<i32> = ingredients.iter().map(|ing| ing.get()).collect();
         let records = sqlx::query_as!(
             Recipe,
             r#"
@@ -577,7 +578,7 @@ impl RecipeOps {
                 name ASC
             LIMIT $2
             "#,
-            ingredients,
+            &unwrapped_ingredients,
             limit.unwrap_or(10)
         )
         .fetch_all(&*self.pool)
