@@ -3,11 +3,11 @@
 use crate::{entities::ingredient::*, error::Result, recipe::Recipe, Error};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{GroupId, IngredientId};
 
 /// Water (`ingredient_id = 4` in production). Comes from the tap, so it never
 /// needs a shopping tour.
-pub const WATER_INGREDIENT_ID: i32 = 4;
+pub const WATER_INGREDIENT_ID: IngredientId = IngredientId(4);
 
 #[derive(Clone)]
 pub struct IngredientOps {
@@ -39,7 +39,7 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn get(&self, id: i32) -> Result<Ingredient> {
+    pub async fn get(&self, id: IngredientId) -> Result<Ingredient> {
         let row = sqlx::query_as!(
             Ingredient,
             r#"
@@ -52,7 +52,7 @@ impl IngredientOps {
             FROM ingredients 
             WHERE ingredient_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -83,7 +83,7 @@ impl IngredientOps {
         })
     }
 
-    pub async fn usages(&self, ingredient_id: i32) -> Result<Vec<Recipe>> {
+    pub async fn usages(&self, ingredient_id: IngredientId) -> Result<Vec<Recipe>> {
         let row = sqlx::query_as!(
             Recipe,
             r#"
@@ -96,7 +96,7 @@ impl IngredientOps {
             FROM recipes JOIN recipe_ingredients USING(recipe_id)
             WHERE ingredient_id = $1
             "#,
-            ingredient_id
+            ingredient_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -116,7 +116,7 @@ impl IngredientOps {
             ingredient.name,
             ingredient.energy,
             ingredient.comment,
-            ingredient.id,
+            ingredient.id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -124,25 +124,25 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn set_group(&self, ingredient_id: i32, group_id: GroupId) -> Result<()> {
+    pub async fn set_group(&self, ingredient_id: IngredientId, group_id: GroupId) -> Result<()> {
         sqlx::query!(
             r#"UPDATE ingredients SET group_id = $1 WHERE ingredient_id = $2"#,
             group_id.get(),
-            ingredient_id
+            ingredient_id.get()
         )
         .execute(&*self.pool)
         .await?;
         Ok(())
     }
 
-    pub async fn delete(&self, id: i32) -> Result<()> {
+    pub async fn delete(&self, id: IngredientId) -> Result<()> {
         // Start transaction to handle cascading deletes
         let mut tx = self.pool.begin().await?;
 
         // Delete from recipe_ingredients first
         sqlx::query!(
             r#"DELETE FROM recipe_ingredients WHERE ingredient_id = $1"#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
@@ -150,26 +150,26 @@ impl IngredientOps {
         // Delete from ingredient_sources
         sqlx::query!(
             r#"DELETE FROM ingredient_sources WHERE ingredient_id = $1"#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
 
         // Delete from weights
-        sqlx::query!(r#"DELETE FROM weights WHERE ingredient_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM weights WHERE ingredient_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
         // Delete from ingredient_properties
         sqlx::query!(
             r#"DELETE FROM ingredient_properties WHERE ingredient_id = $1"#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
 
         // Finally delete the ingredient
-        sqlx::query!(r#"DELETE FROM ingredients WHERE ingredient_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM ingredients WHERE ingredient_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
@@ -279,7 +279,7 @@ impl IngredientOps {
                 url,
                 comment
             "#,
-            source.ingredient_id,
+            source.ingredient_id.get(),
             source.store_id,
             source.package_size,
             source.unit_id,
@@ -353,7 +353,7 @@ impl IngredientOps {
         Ok(())
     }
 
-    pub async fn get_sources(&self, ingredient_id: i32) -> Result<Vec<IngredientSource>> {
+    pub async fn get_sources(&self, ingredient_id: IngredientId) -> Result<Vec<IngredientSource>> {
         let rows = sqlx::query_as!(
             IngredientSource,
             r#"
@@ -369,7 +369,7 @@ impl IngredientOps {
             FROM ingredient_sources
             WHERE ingredient_id = $1
             "#,
-            ingredient_id
+            ingredient_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -386,7 +386,7 @@ impl IngredientOps {
             VALUES ($1, $2, $3)
             RETURNING ingredient_id, unit_id, weight
             "#,
-            weight.ingredient_id,
+            weight.ingredient_id.get(),
             weight.unit_id,
             weight.weight,
         )
@@ -406,7 +406,7 @@ impl IngredientOps {
             RETURNING ingredient_id, unit_id, weight
             "#,
             weight.weight,
-            weight.ingredient_id,
+            weight.ingredient_id.get(),
             weight.unit_id,
         )
         .fetch_one(&*self.pool)
@@ -415,10 +415,10 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn delete_weight(&self, ingredient_id: i32, unit_id: i32) -> Result<()> {
+    pub async fn delete_weight(&self, ingredient_id: IngredientId, unit_id: i32) -> Result<()> {
         sqlx::query!(
             r#"DELETE FROM weights WHERE ingredient_id = $1 AND unit_id = $2"#,
-            ingredient_id,
+            ingredient_id.get(),
             unit_id
         )
         .execute(&*self.pool)
@@ -427,7 +427,7 @@ impl IngredientOps {
         Ok(())
     }
 
-    pub async fn get_weights(&self, ingredient_id: i32) -> Result<Vec<IngredientWeight>> {
+    pub async fn get_weights(&self, ingredient_id: IngredientId) -> Result<Vec<IngredientWeight>> {
         let rows = sqlx::query_as!(
             IngredientWeight,
             r#"
@@ -435,7 +435,7 @@ impl IngredientOps {
             FROM weights
             WHERE ingredient_id = $1
             "#,
-            ingredient_id
+            ingredient_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -452,7 +452,7 @@ impl IngredientOps {
             VALUES ($1, $2)
             RETURNING ingredient_id, property_id
             "#,
-            property.ingredient_id,
+            property.ingredient_id.get(),
             property.property_id,
         )
         .fetch_one(&*self.pool)
@@ -461,13 +461,13 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn delete_property(&self, ingredient_id: i32, property_id: i32) -> Result<()> {
+    pub async fn delete_property(&self, ingredient_id: IngredientId, property_id: i32) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM ingredient_properties 
             WHERE ingredient_id = $1 AND property_id = $2
             "#,
-            ingredient_id,
+            ingredient_id.get(),
             property_id
         )
         .execute(&*self.pool)
@@ -476,7 +476,7 @@ impl IngredientOps {
         Ok(())
     }
 
-    pub async fn get_properties(&self, ingredient_id: i32) -> Result<Vec<IngredientProperty>> {
+    pub async fn get_properties(&self, ingredient_id: IngredientId) -> Result<Vec<IngredientProperty>> {
         let rows = sqlx::query_as!(
             IngredientProperty,
             r#"
@@ -484,7 +484,7 @@ impl IngredientOps {
             FROM ingredient_properties
             WHERE ingredient_id = $1
             "#,
-            ingredient_id
+            ingredient_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -528,7 +528,7 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn list_sources(&self, ingredient_id: Option<i32>) -> Result<Vec<IngredientSource>> {
+    pub async fn list_sources(&self, ingredient_id: Option<IngredientId>) -> Result<Vec<IngredientSource>> {
         let rows = match ingredient_id {
             Some(id) => sqlx::query_as!(
                 IngredientSource,
@@ -536,7 +536,7 @@ impl IngredientOps {
                 SELECT ingredient_source_id as "id", ingredient_id, store_id, package_size, unit_id, price, url, comment
                 FROM ingredient_sources WHERE ingredient_id = $1 ORDER BY ingredient_source_id
                 "#,
-                id
+                id.get()
             )
             .fetch_all(&*self.pool)
             .await?,

@@ -1,10 +1,10 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{GroupId, IngredientId};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Ingredient {
-    pub id: i32,
+    pub id: IngredientId,
     pub name: String,
     pub energy: BigDecimal,
     pub comment: Option<String>,
@@ -22,7 +22,7 @@ pub struct NewIngredient {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IngredientWithSource {
-    pub id: i32,
+    pub id: IngredientId,
     pub name: String,
     pub energy: BigDecimal,
     pub comment: Option<String>,
@@ -53,7 +53,7 @@ impl From<Ingredient> for IngredientWithSource {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IngredientSource {
     pub id: i32,
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub store_id: i32,
     pub package_size: BigDecimal,
     pub unit_id: i32,
@@ -65,7 +65,7 @@ pub struct IngredientSource {
 /// An ingredient source that has not been inserted yet.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewIngredientSource {
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub store_id: i32,
     pub package_size: BigDecimal,
     pub unit_id: i32,
@@ -76,14 +76,14 @@ pub struct NewIngredientSource {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IngredientWeight {
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub unit_id: i32,
     pub weight: BigDecimal,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct IngredientProperty {
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub property_id: i32,
 }
 

@@ -1,7 +1,7 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, RecipeId};
+use crate::types::domain_id::{EventId, IngredientId, RecipeId};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Meal {
@@ -40,7 +40,7 @@ pub struct NewMeal {
 pub struct MealIngredient {
     pub event_id: EventId,
     pub recipe_id: RecipeId,
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub ingredient: String,
     pub weight: BigDecimal,
     pub energy: BigDecimal,

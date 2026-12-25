@@ -12,9 +12,10 @@ use foodlib_new::{
 };
 use maud::{html, Markup};
 use serde::Deserialize;
-use foodlib_new::types::domain_id::GroupId;
+use foodlib_new::types::domain_id::{GroupId, IngredientId};
 use super::MResponse;
 use crate::frontend::{icons, move_group};
+use crate::frontend::ingredients_tab::IngredientForm;
 use crate::MyAppState;
 
 pub(crate) fn inventories_router() -> axum::Router<MyAppState> {
@@ -473,7 +474,7 @@ async fn delete_inventory(foodlib: FoodLib, ctx: AuthCtx, Path(id): Path<i32>) -
 #[derive(Deserialize)]
 struct AddItemForm {
     #[serde(default, deserialize_with = "super::empty_as_none")]
-    ingredient_id: Option<i32>,
+    ingredient_id: Option<IngredientId>,
     amount: BigDecimal,
 }
 
@@ -513,7 +514,7 @@ struct UpdateAmountForm {
 async fn update_item_amount(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((id, ingredient_id)): Path<(i32, i32)>,
+    Path((id, ingredient_id)): Path<(i32, IngredientId)>,
     Form(form): Form<UpdateAmountForm>,
 ) -> MResponse {
     ctx.assert_can_edit_inventory(id).await?;
@@ -536,7 +537,7 @@ async fn update_item_amount(
 async fn delete_item(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((id, ingredient_id)): Path<(i32, i32)>,
+    Path((id, ingredient_id)): Path<(i32, IngredientId)>,
 ) -> MResponse {
     ctx.assert_can_edit_inventory(id).await?;
     foodlib.inventories().delete_item(id, ingredient_id).await?;
@@ -551,7 +552,7 @@ async fn delete_item(
 async fn move_item(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((from_id, ingredient_id, to_id)): Path<(i32, i32, i32)>,
+    Path((from_id, ingredient_id, to_id)): Path<(i32, IngredientId, i32)>,
 ) -> MResponse {
     if from_id == to_id {
         return render_contents(&foodlib, to_id, "").await;

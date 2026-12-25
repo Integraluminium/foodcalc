@@ -203,7 +203,7 @@ impl RecipeOps {
             VALUES ($1, $2, $3, $4)
             "#,
             ingredient.recipe_id.get(),
-            ingredient.ingredient_id,
+            ingredient.ingredient_id.get(),
             ingredient.amount,
             ingredient.unit_id,
         )
@@ -224,7 +224,7 @@ impl RecipeOps {
             WHERE recipe_id = $1 AND ingredient_id = $2
             "#,
             ingredient.recipe_id.get(),
-            ingredient.ingredient_id,
+            ingredient.ingredient_id.get(),
             ingredient.amount,
             ingredient.unit_id,
         )
@@ -607,7 +607,7 @@ impl RecipeOps {
             VALUES ($1, $2, $3, $4)
             "#,
                 recipe_id.get(),
-                ingredient.ingredient_id,
+                ingredient.ingredient_id.get(),
                 ingredient.amount,
                 ingredient.unit_id,
             )

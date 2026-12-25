@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
 use time::macros::datetime;
-use crate::types::domain_id::{EventId, GroupId};
+use crate::types::domain_id::{EventId, GroupId, IngredientId};
 
 #[sqlx::test(fixtures("minimal", "complex_events"))]
 async fn test_shopping_list_with_source_overrides(pool: PgPool) {
@@ -73,7 +73,7 @@ async fn test_shopping_list_with_source_overrides(pool: PgPool) {
 
     let tomatoes = items
         .iter()
-        .find(|i| i.ingredient_id == 2)
+        .find(|i| i.ingredient_id == IngredientId(2))
         .expect("Tomatoes should be in shopping list");
 
     assert_eq!(
@@ -98,7 +98,7 @@ async fn test_prep_tasks_affect_shopping_lists(pool: PgPool) {
     let items = ops.get_shopping_list(101).await.unwrap();
     let sauce_ingredients: Vec<_> = items
         .iter()
-        .filter(|i| i.ingredient_id == 2) // tomatoes
+        .filter(|i| i.ingredient_id == IngredientId(2)) // tomatoes
         .collect();
     assert!(sauce_ingredients.is_empty());
 }
@@ -117,7 +117,7 @@ async fn test_prep_tasks_affect_shopping_lists(pool: PgPool) {
 async fn test_prep_applies_to_root_recipe_direct_ingredients(pool: PgPool) {
     let ops = EventOps::new(Arc::new(pool));
 
-    const FLOUR: i32 = 5;
+    const FLOUR: IngredientId = IngredientId(5);
 
     // Tour 101 (07-01, prep-window tour) must contain the coleslaw flour.
     let early = ops.get_shopping_list(101).await.unwrap();

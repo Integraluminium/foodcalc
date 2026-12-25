@@ -6,7 +6,7 @@ use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::{macros::time, OffsetDateTime};
-use crate::types::domain_id::{EventId, RecipeId};
+use crate::types::domain_id::{EventId, IngredientId, RecipeId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_get_event_meals(pool: PgPool) {
@@ -140,7 +140,7 @@ async fn test_get_meal_ingredients(pool: PgPool) {
 
     assert!(ingredients
         .iter()
-        .any(|x: &MealIngredient| x.ingredient_id == 1));
+        .any(|x: &MealIngredient| x.ingredient_id == IngredientId(1)));
 }
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]

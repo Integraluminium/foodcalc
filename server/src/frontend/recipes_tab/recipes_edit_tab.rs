@@ -12,7 +12,7 @@ use foodlib_new::{
 use maud::{html, Markup};
 use serde::Deserialize;
 use sqlx::postgres::types::PgInterval;
-use foodlib_new::types::domain_id::{GroupId, RecipeId};
+use foodlib_new::types::domain_id::{GroupId, IngredientId, RecipeId};
 use crate::{
     frontend::{icons, move_group, MResponse},
     MyAppState,
@@ -57,7 +57,7 @@ pub struct UpdateNameHeader {
 #[derive(Deserialize, Debug)]
 pub struct UpdateIngredientHeader {
     pub recipe_id: RecipeId,
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub ingredient_name: String,
     pub ingredient_amount: BigDecimal,
     pub ingredient_unit_id: i32,

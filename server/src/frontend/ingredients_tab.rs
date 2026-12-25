@@ -7,9 +7,7 @@ use bigdecimal::BigDecimal;
 use foodlib_new::auth::AuthBackend;
 use foodlib_new::auth_context::AuthCtx;
 use foodlib_new::ingredient::IngredientWithSource;
-use foodlib_new::types::domain_id::{
-    GroupId
-};
+use foodlib_new::types::domain_id::{GroupId, IngredientId};
 use foodlib_new::ops::units::KILOGRAM_UNIT_ID;
 use foodlib_new::user::User;
 use foodlib_new::{
@@ -67,7 +65,7 @@ impl IngredientFilters {
 #[derive(Deserialize)]
 pub struct IngredientForm {
     #[serde(default, deserialize_with = "super::empty_as_none")]
-    id: Option<i32>,
+    id: Option<IngredientId>,
     name: String,
     energy: BigDecimal,
     comment: Option<String>,
@@ -138,7 +136,7 @@ struct SourceData {
 async fn assert_can_edit_sources(
     foodlib: &FoodLib,
     user: &User,
-    ingredient_id: i32,
+    ingredient_id: IngredientId,
 ) -> foodlib_new::Result<()> {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
     let user_groups = foodlib.users().get_user_groups(user.id).await?;
@@ -154,7 +152,7 @@ async fn assert_can_edit_sources(
 async fn add_source(
     foodlib: FoodLib,
     user: User,
-    Path(ingredient_id): Path<i32>,
+    Path(ingredient_id): Path<IngredientId>,
     Form(data): Form<SourceData>,
 ) -> MResponse {
     assert_can_edit_sources(&foodlib, &user, ingredient_id).await?;
@@ -174,7 +172,7 @@ async fn add_source(
 async fn update_source(
     foodlib: FoodLib,
     user: User,
-    Path((ingredient_id, source_id)): Path<(i32, i32)>,
+    Path((ingredient_id, source_id)): Path<(IngredientId, i32)>,
     Form(data): Form<SourceData>,
 ) -> MResponse {
     assert_can_edit_sources(&foodlib, &user, ingredient_id).await?;
@@ -195,7 +193,7 @@ async fn update_source(
 async fn delete_source(
     foodlib: FoodLib,
     user: User,
-    Path((ingredient_id, source_id)): Path<(i32, i32)>,
+    Path((ingredient_id, source_id)): Path<(IngredientId, i32)>,
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
     let user_groups = foodlib.users().get_user_groups(user.id).await?;
@@ -362,7 +360,7 @@ fn ingredient_add_row(user: Option<&User>, _user_group_ids: &[GroupId]) -> Marku
     }
 }
 
-async fn delete_ingredient(foodlib: FoodLib, user: User, id: Path<i32>) -> MResponse {
+async fn delete_ingredient(foodlib: FoodLib, user: User, id: Path<IngredientId>) -> MResponse {
     // Only admins can delete ingredients
     if !user.is_admin {
         return Err(foodlib_new::Error::Forbidden(
@@ -397,7 +395,7 @@ pub async fn edit_ingredient_form(
     })
 }
 
-async fn delete_ingredient_form(foodlib: FoodLib, user: User, id: Path<i32>) -> MResponse {
+async fn delete_ingredient_form(foodlib: FoodLib, user: User, id: Path<IngredientId>) -> MResponse {
     // Only show delete form if user is an admin
     if !user.is_admin {
         return Err(foodlib_new::Error::Forbidden(
@@ -423,7 +421,7 @@ async fn delete_ingredient_form(foodlib: FoodLib, user: User, id: Path<i32>) -> 
     })
 }
 
-async fn sources_table(foodlib: FoodLib, user: Option<User>, id: Path<i32>) -> MResponse {
+async fn sources_table(foodlib: FoodLib, user: Option<User>, id: Path<IngredientId>) -> MResponse {
     let sources = foodlib.ingredients().get_sources(id.0).await?;
     let stores = foodlib.stores().list().await?;
     let ingredient = foodlib.ingredients().get(id.0).await?;
@@ -474,7 +472,7 @@ async fn sources_table(foodlib: FoodLib, user: Option<User>, id: Path<i32>) -> M
     })
 }
 
-async fn properties_dialog(foodlib: FoodLib, user: Option<User>, id: Path<i32>) -> MResponse {
+async fn properties_dialog(foodlib: FoodLib, user: Option<User>, id: Path<IngredientId>) -> MResponse {
     let props = foodlib.properties().get_ingredient_properties(id.0).await?;
     let ingredient = foodlib.ingredients().get(id.0).await?;
 
@@ -627,7 +625,7 @@ async fn properties_dialog(foodlib: FoodLib, user: Option<User>, id: Path<i32>) 
 async fn delete_property(
     foodlib: FoodLib,
     user: User,
-    Path((ingredient_id, property_id)): Path<(i32, i32)>,
+    Path((ingredient_id, property_id)): Path<(IngredientId, i32)>,
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
     let user_group_ids: Vec<GroupId> = foodlib
@@ -659,7 +657,7 @@ struct AddPropertyForm {
 async fn add_property(
     foodlib: FoodLib,
     user: User,
-    Path(ingredient_id): Path<i32>,
+    Path(ingredient_id): Path<IngredientId>,
     Form(form): Form<AddPropertyForm>,
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
@@ -706,7 +704,7 @@ async fn add_property(
     properties_dialog(foodlib, Some(user), Path(ingredient_id)).await
 }
 
-fn format_add_ingredient_source(stores: &[Store], ingredient_id: i32) -> Markup {
+fn format_add_ingredient_source(stores: &[Store], ingredient_id: IngredientId) -> Markup {
     html! {
         tr {
             td data-label="Store" {
@@ -730,7 +728,7 @@ fn format_add_ingredient_source(stores: &[Store], ingredient_id: i32) -> Markup 
 fn format_ingredient_source(
     source: &IngredientSource,
     stores: &[Store],
-    ingredient_id: i32,
+    ingredient_id: IngredientId,
     can_edit: bool,
 ) -> Markup {
     let option = |store: &Store, source_store| match store.id == source_store {

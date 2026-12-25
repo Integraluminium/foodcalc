@@ -13,7 +13,7 @@ use maud::{html, Markup};
 use num::{ToPrimitive, Zero};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-use foodlib_new::types::domain_id::EventId;
+use foodlib_new::types::domain_id::{EventId, IngredientId};
 use crate::{
     frontend::{events_tab::event_detail_tab, IResponse, MResponse},
     FoodLib, MyAppState,
@@ -372,7 +372,7 @@ fn get_inventory_amount(
 }
 
 fn get_inventory_amount_by_id(
-    ingredient_id: i32,
+    ingredient_id: IngredientId,
     inventory: &[InventoryItemWithName],
 ) -> BigDecimal {
     inventory
@@ -627,7 +627,7 @@ async fn update_inventory(foodlib: FoodLib, ctx: AuthCtx, Path(tour_id): Path<i3
 async fn calculate_inventory_changes(
     lib: &foodlib_new::FoodLib,
     tour_id: i32,
-) -> Result<Vec<(String, i32, String, i32, BigDecimal, BigDecimal, BigDecimal)>> {
+) -> Result<Vec<(String, i32, String, IngredientId, BigDecimal, BigDecimal, BigDecimal)>> {
     let tour = lib.events().get_shopping_tour(tour_id).await?;
     let inventory_ops = lib.inventories();
 

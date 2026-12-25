@@ -7,7 +7,7 @@ use crate::{
     entities::property::*,
     error::{Error, Result},
 };
-use crate::types::domain_id::RecipeId;
+use crate::types::domain_id::{IngredientId, RecipeId};
 
 #[derive(Clone)]
 pub struct PropertyOps {
@@ -146,13 +146,13 @@ impl PropertyOps {
         Ok(())
     }
 
-    pub async fn remove_from_ingredient(&self, ingredient_id: i32, property_id: i32) -> Result<()> {
+    pub async fn remove_from_ingredient(&self, ingredient_id: IngredientId, property_id: i32) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM ingredient_properties 
             WHERE ingredient_id = $1 AND property_id = $2
             "#,
-            ingredient_id,
+            ingredient_id.get(),
             property_id
         )
         .execute(&*self.pool)
@@ -163,11 +163,11 @@ impl PropertyOps {
 
     pub async fn get_ingredient_properties(
         &self,
-        ingredient_id: i32,
+        ingredient_id: IngredientId,
     ) -> Result<IngredientProperties> {
         let ingredient_name: String = sqlx::query_scalar!(
             r#"SELECT name FROM ingredients WHERE ingredient_id = $1"#,
-            ingredient_id
+            ingredient_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -185,7 +185,7 @@ impl PropertyOps {
             WHERE ip.ingredient_id = $1
             ORDER BY fp.name
             "#,
-            ingredient_id
+            ingredient_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;

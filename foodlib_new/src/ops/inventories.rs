@@ -1,7 +1,7 @@
 use crate::{entities::inventory::*, error::Result};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{GroupId, IngredientId};
 
 #[derive(Clone)]
 pub struct InventoryOps {
@@ -107,7 +107,7 @@ impl InventoryOps {
             RETURNING inventory_id, ingredient_id, amount
             "#,
             item.inventory_id,
-            item.ingredient_id,
+            item.ingredient_id.get(),
             item.amount
         )
         .fetch_one(&*self.pool)
@@ -127,7 +127,7 @@ impl InventoryOps {
             "#,
             item.amount,
             item.inventory_id,
-            item.ingredient_id
+            item.ingredient_id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -135,14 +135,14 @@ impl InventoryOps {
         Ok(row)
     }
 
-    pub async fn delete_item(&self, inventory_id: i32, ingredient_id: i32) -> Result<()> {
+    pub async fn delete_item(&self, inventory_id: i32, ingredient_id: IngredientId) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM inventory_ingredients
             WHERE inventory_id = $1 AND ingredient_id = $2
             "#,
             inventory_id,
-            ingredient_id
+            ingredient_id.get()
         )
         .execute(&*self.pool)
         .await?;

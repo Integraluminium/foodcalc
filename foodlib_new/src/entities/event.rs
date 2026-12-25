@@ -1,7 +1,7 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId, RecipeId};
+use crate::types::domain_id::{EventId, GroupId, IngredientId, RecipeId};
 
 /// A physical location/place where meals are served
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -80,7 +80,7 @@ pub struct SourceOverride {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SourceOverrideView {
     pub event_id: EventId,
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub source_id: i32,
     pub ingredient_name: String,
     pub store_id: i32,
@@ -92,7 +92,7 @@ pub struct SourceOverrideView {
 pub struct ShoppingListItem {
     pub event_id: EventId,
     pub event_name: String,
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub ingredient_name: String,
     pub weight: BigDecimal,
     pub energy: BigDecimal,
@@ -108,7 +108,7 @@ pub struct ShoppingListItem {
 /// descending amount; `weight`/`price` are the tour totals for the ingredient.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ShoppingListItemWithUsage {
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub ingredient_name: String,
     pub weight: BigDecimal,
     pub price: Option<BigDecimal>,
@@ -119,7 +119,7 @@ pub struct ShoppingListItemWithUsage {
 /// Custom type for ingredients without a shopping tour
 #[derive(Debug, Clone)]
 pub struct IngredientWithoutTour {
-    pub ingredient_id: i32,
+    pub ingredient_id: IngredientId,
     pub ingredient_name: String,
     pub weight: Option<BigDecimal>,
     pub store_name: String,

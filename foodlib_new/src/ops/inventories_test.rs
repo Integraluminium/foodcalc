@@ -3,7 +3,7 @@
 use crate::{entities::inventory::*, error::Error, ops::inventories::InventoryOps};
 use bigdecimal::BigDecimal;
 use pretty_assertions::assert_eq;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{GroupId, IngredientId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_inventory(pool: sqlx::PgPool) {
@@ -99,7 +99,7 @@ async fn test_inventory_items(pool: sqlx::PgPool) {
     // Test adding item
     let item = InventoryItem {
         inventory_id: 1,
-        ingredient_id: 1,
+        ingredient_id: IngredientId(1),
         amount: BigDecimal::from(100),
     };
 
@@ -119,7 +119,7 @@ async fn test_inventory_items(pool: sqlx::PgPool) {
     assert!(items.contains(&updated));
 
     // Test deleting item
-    ops.delete_item(1, 1).await.unwrap();
+    ops.delete_item(1, IngredientId(1)).await.unwrap();
     let items = ops.get_items(1).await.unwrap();
     assert!(!items.iter().any(|x| x.ingredient_id == item.ingredient_id));
 }

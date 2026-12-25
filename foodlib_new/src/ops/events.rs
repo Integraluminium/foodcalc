@@ -4,7 +4,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId, RecipeId};
+use crate::types::domain_id::{EventId, GroupId, RecipeId, IngredientId};
 
 /// Operations for managing events and their associated data
 pub struct EventOps {
@@ -471,12 +471,12 @@ impl EventOps {
     pub async fn resolve_metro_article_numbers(
         &self,
         tour_id: i32,
-    ) -> Result<std::collections::HashMap<i32, String>> {
+    ) -> Result<std::collections::HashMap<IngredientId, String>> {
         use crate::ops::metro_sync::METRO_STORE_ID;
 
         let rows = sqlx::query!(
             r#"
-            SELECT DISTINCT s.ingredient_id, mc.article_number AS "article_number!"
+            SELECT DISTINCT s.ingredient_id as "ingredient_id: IngredientId", mc.article_number AS "article_number!"
             FROM shopping_list sl
             JOIN ingredient_sources s ON s.ingredient_id = sl.ingredient_id
             JOIN metro_categories mc ON mc.ingredient_source_id = s.ingredient_source_id
@@ -517,7 +517,7 @@ impl EventOps {
         // is the recipe's share.
         let rows = sqlx::query!(
             r#"
-            SELECT sti.ingredient_id AS "ingredient_id!",
+            SELECT sti.ingredient_id AS "ingredient_id!: IngredientId",
                    sti.ingredient AS "ingredient_name!",
                    sti.recipe AS "recipe!",
                    SUM(sti.weight) AS "weight!",
