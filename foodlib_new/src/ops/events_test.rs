@@ -7,6 +7,7 @@ use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
 use time::macros::datetime;
+use crate::types::domain_id::GroupId;
 
 #[sqlx::test(fixtures("minimal", "complex_events"))]
 async fn test_shopping_list_with_source_overrides(pool: PgPool) {
@@ -187,7 +188,7 @@ async fn test_event_crud_operations(pool: PgPool) {
             name: "Test Event".to_string(),
             comment: Some("Test Comment".to_string()),
             budget: Some(BigDecimal::from(500)),
-            group_id: 1,
+            group_id: GroupId(1),
         })
         .await
         .unwrap();

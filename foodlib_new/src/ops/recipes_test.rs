@@ -6,12 +6,13 @@ use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
+use crate::types::domain_id::GroupId;
 
 async fn create_test_recipe(ops: &RecipeOps) -> Recipe {
     ops.create(NewRecipe {
         name: "Test Recipe".to_string(),
         comment: Some("Test Comment".to_string()),
-        group_id: 1,
+        group_id: GroupId(1),
     })
     .await
     .expect("Failed to create test recipe")
@@ -120,7 +121,7 @@ async fn test_meta_recipes(pool: PgPool) {
         .create(NewRecipe {
             name: "Child Recipe".to_string(),
             comment: None,
-            group_id: 1,
+            group_id: GroupId(1),
         })
         .await
         .expect("Failed to create child recipe");

@@ -1,6 +1,7 @@
 use crate::{entities::inventory::*, error::Result};
 use sqlx::PgPool;
 use std::sync::Arc;
+use crate::types::domain_id::GroupId;
 
 #[derive(Clone)]
 pub struct InventoryOps {
@@ -21,7 +22,7 @@ impl InventoryOps {
             RETURNING inventory_id as "id", name, group_id
             "#,
             inventory.name,
-            inventory.group_id,
+            inventory.group_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -47,10 +48,10 @@ impl InventoryOps {
         Ok(row)
     }
 
-    pub async fn set_group(&self, inventory_id: i32, group_id: i32) -> Result<()> {
+    pub async fn set_group(&self, inventory_id: i32, group_id: GroupId) -> Result<()> {
         sqlx::query!(
             r#"UPDATE inventories SET group_id = $1 WHERE inventory_id = $2"#,
-            group_id,
+            group_id.get(),
             inventory_id
         )
         .execute(&*self.pool)

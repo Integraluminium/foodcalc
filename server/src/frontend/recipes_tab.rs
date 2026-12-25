@@ -9,7 +9,7 @@ use foodlib_new::recipe::{NewRecipe, Recipe};
 use foodlib_new::user::User;
 use maud::{html, Markup};
 use serde::Deserialize;
-
+use foodlib_new::types::domain_id::GroupId;
 use super::MResponse;
 use crate::frontend::{icons, LOGIN_URL};
 use crate::MyAppState;
@@ -297,7 +297,7 @@ async fn add_recipe(
 async fn fetch_recipes_and_groups(
     foodlib: &FoodLib,
     user: Option<&User>,
-) -> Result<(Vec<Recipe>, Vec<i32>), foodlib_new::Error> {
+) -> Result<(Vec<Recipe>, Vec<GroupId>), foodlib_new::Error> {
     let recipes = foodlib.recipes().list().await?;
     let user_group_ids = match user {
         Some(u) => foodlib
@@ -312,11 +312,11 @@ async fn fetch_recipes_and_groups(
     Ok((recipes, user_group_ids))
 }
 
-fn can_edit(group_id: i32, user_group_ids: &[i32], user: &User) -> bool {
+fn can_edit(group_id: GroupId, user_group_ids: &[GroupId], user: &User) -> bool {
     user.is_admin || user_group_ids.contains(&group_id)
 }
 
-fn format_recipe(recipe: &Recipe, user: Option<&User>, user_group_ids: &[i32]) -> Markup {
+fn format_recipe(recipe: &Recipe, user: Option<&User>, user_group_ids: &[GroupId]) -> Markup {
     let can_edit_this = user.map_or(false, |u| can_edit(recipe.group_id, user_group_ids, u));
     let is_admin = user.map_or(false, |u| u.is_admin);
     let comment = recipe.comment.as_deref().unwrap_or("").trim().to_string();

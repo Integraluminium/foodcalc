@@ -3,6 +3,7 @@
 use crate::{entities::ingredient::*, error::Result, recipe::Recipe, Error};
 use sqlx::PgPool;
 use std::sync::Arc;
+use crate::types::domain_id::GroupId;
 
 /// Water (`ingredient_id = 4` in production). Comes from the tap, so it never
 /// needs a shopping tour.
@@ -25,12 +26,12 @@ impl IngredientOps {
             r#"
             INSERT INTO ingredients (name, energy, comment, group_id)
             VALUES ($1, $2, $3, $4)
-            RETURNING ingredient_id as "id", name, energy, comment, group_id
+            RETURNING ingredient_id as "id", name, energy, comment, group_id as "group_id: GroupId"
             "#,
             ingredient.name,
             ingredient.energy,
             ingredient.comment,
-            ingredient.group_id,
+            ingredient.group_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -46,7 +47,7 @@ impl IngredientOps {
                 ingredient_id as "id", 
                 name, 
                 energy, 
-                group_id,
+                group_id as "group_id: GroupId",
                 comment 
             FROM ingredients 
             WHERE ingredient_id = $1
@@ -67,7 +68,7 @@ impl IngredientOps {
                 ingredient_id as "id", 
                 name, 
                 energy, 
-                group_id,
+                group_id as "group_id: GroupId",
                 comment 
             FROM ingredients 
             WHERE name = $1
@@ -89,7 +90,7 @@ impl IngredientOps {
             SELECT
                 recipe_id as "id",
                 name,
-                group_id,
+                group_id as "group_id: GroupId",
                 comment,
                 weighed_in
             FROM recipes JOIN recipe_ingredients USING(recipe_id)
@@ -110,7 +111,7 @@ impl IngredientOps {
             UPDATE ingredients
             SET name = $1, energy = $2, comment = $3
             WHERE ingredient_id = $4
-            RETURNING ingredient_id as "id", name, energy, comment, group_id
+            RETURNING ingredient_id as "id", name, energy, comment, group_id as "group_id: GroupId"
             "#,
             ingredient.name,
             ingredient.energy,
@@ -123,10 +124,10 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn set_group(&self, ingredient_id: i32, group_id: i32) -> Result<()> {
+    pub async fn set_group(&self, ingredient_id: i32, group_id: GroupId) -> Result<()> {
         sqlx::query!(
             r#"UPDATE ingredients SET group_id = $1 WHERE ingredient_id = $2"#,
-            group_id,
+            group_id.get(),
             ingredient_id
         )
         .execute(&*self.pool)
@@ -181,7 +182,7 @@ impl IngredientOps {
         let rows = sqlx::query_as!(
             Ingredient,
             r#"
-            SELECT ingredient_id as "id", name, energy, group_id, comment
+            SELECT ingredient_id as "id", name, energy, group_id as "group_id: GroupId", comment
             FROM ingredients
             WHERE group_id IN (
                 SELECT group_id FROM user_groups WHERE user_id = $1
@@ -203,7 +204,7 @@ impl IngredientOps {
             IngredientWithSource,
             r#"
             SELECT
-                ingredient_id as "id", name, energy, group_id, comment,
+                ingredient_id as "id", name, energy, group_id as "group_id: GroupId", comment,
                 exists (select * from ingredient_sources as iss where iss.ingredient_id = ingredients.ingredient_id) as "has_sources!"
             FROM ingredients
             WHERE group_id IN (
@@ -226,7 +227,7 @@ impl IngredientOps {
                 ingredient_id as "id", 
                 name, 
                 energy, 
-                group_id,
+                group_id as "group_id: GroupId",
                 comment 
             FROM ingredients 
             ORDER BY ingredient_id
@@ -246,7 +247,7 @@ impl IngredientOps {
                 ingredient_id as "id", 
                 name, 
                 energy, 
-                group_id,
+                group_id as "group_id: GroupId",
                 comment,
                 exists (select * from ingredient_sources as iss where iss.ingredient_id = ingredients.ingredient_id) as "has_sources!" 
             FROM ingredients 

@@ -1,18 +1,19 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
+use crate::types::domain_id::GroupId;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Inventory {
     pub id: i32,
     pub name: String,
-    pub group_id: i32,
+    pub group_id: GroupId,
 }
 
 /// An inventory that has not been inserted yet.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewInventory {
     pub name: String,
-    pub group_id: i32,
+    pub group_id: GroupId,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

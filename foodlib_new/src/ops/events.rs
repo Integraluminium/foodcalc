@@ -4,6 +4,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
+use crate::types::domain_id::GroupId;
 
 /// Operations for managing events and their associated data
 pub struct EventOps {
@@ -27,7 +28,7 @@ impl EventOps {
             event.name,
             event.comment,
             event.budget,
-            event.group_id,
+            event.group_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -87,10 +88,10 @@ impl EventOps {
     }
 
     /// Moves an event to a different group
-    pub async fn set_group(&self, event_id: i32, group_id: i32) -> Result<()> {
+    pub async fn set_group(&self, event_id: i32, group_id: GroupId) -> Result<()> {
         sqlx::query!(
             r#"UPDATE events SET group_id = $1 WHERE event_id = $2"#,
-            group_id,
+            group_id.get(),
             event_id
         )
         .execute(&*self.pool)
@@ -140,7 +141,7 @@ impl EventOps {
     }
 
     /// Duplicates an event, including all associated data
-    pub async fn duplicate(&self, id: i32, new_group_id: i32) -> Result<i32> {
+    pub async fn duplicate(&self, id: i32, new_group_id: GroupId) -> Result<i32> {
         let mut tx = self.pool.begin().await?;
 
         // Get the event details
@@ -174,7 +175,7 @@ impl EventOps {
             new_name,
             event.comment,
             event.budget,
-            new_group_id,
+            new_group_id.get(),
         )
         .fetch_one(&mut *tx)
         .await?;

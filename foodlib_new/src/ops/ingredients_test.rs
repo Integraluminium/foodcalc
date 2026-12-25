@@ -3,6 +3,7 @@ use pretty_assertions::assert_eq;
 use std::str::FromStr;
 
 use crate::{entities::ingredient::*, error::Error, ops::ingredients::IngredientOps};
+use crate::types::domain_id::GroupId;
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_ingredient(pool: sqlx::PgPool) {
@@ -12,7 +13,7 @@ async fn test_create_ingredient(pool: sqlx::PgPool) {
         name: "Test Ingredient".to_string(),
         energy: BigDecimal::from_str("10.5").unwrap(),
         comment: Some("Test comment".to_string()),
-        group_id: 1,
+        group_id: GroupId(1),
     };
 
     let created = ops.create(ingredient.clone()).await.unwrap();
@@ -79,7 +80,7 @@ async fn test_delete_ingredient(pool: sqlx::PgPool) {
             name: "Ingredient To Delete".to_string(),
             energy: BigDecimal::from(1),
             comment: None,
-            group_id: 1,
+            group_id: GroupId(1),
         })
         .await
         .unwrap();

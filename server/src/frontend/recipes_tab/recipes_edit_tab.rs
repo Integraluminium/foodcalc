@@ -12,7 +12,7 @@ use foodlib_new::{
 use maud::{html, Markup};
 use serde::Deserialize;
 use sqlx::postgres::types::PgInterval;
-
+use foodlib_new::types::domain_id::GroupId;
 use crate::{
     frontend::{icons, move_group, MResponse},
     MyAppState,
@@ -48,7 +48,7 @@ pub struct UpdateNameHeader {
     pub recipe_id: i32,
     pub name: String,
     pub comment: String,
-    pub group_id: i32,
+    pub group_id: GroupId,
     // Unchecked HTML checkboxes submit nothing, so default to false when absent.
     #[serde(default)]
     pub weighed_in: bool,

@@ -1,13 +1,14 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::types::PgInterval;
+use crate::types::domain_id::GroupId;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Recipe {
     pub id: i32,
     pub name: String,
     pub comment: Option<String>,
-    pub group_id: i32,
+    pub group_id: GroupId,
     /// True when every ingredient amount has been weighed and verified accurate
     /// to the gram ("eingewogen"). Shown as a warning in the edit tab while
     /// false and as a badge on the printed recipe sheet once true.
@@ -20,7 +21,7 @@ pub struct Recipe {
 pub struct NewRecipe {
     pub name: String,
     pub comment: Option<String>,
-    pub group_id: i32,
+    pub group_id: GroupId,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

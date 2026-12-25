@@ -7,6 +7,9 @@ use bigdecimal::BigDecimal;
 use foodlib_new::auth::AuthBackend;
 use foodlib_new::auth_context::AuthCtx;
 use foodlib_new::ingredient::IngredientWithSource;
+use foodlib_new::types::domain_id::{
+    GroupId
+};
 use foodlib_new::ops::units::KILOGRAM_UNIT_ID;
 use foodlib_new::user::User;
 use foodlib_new::{
@@ -69,7 +72,7 @@ pub struct IngredientForm {
     energy: BigDecimal,
     comment: Option<String>,
     #[serde(default, deserialize_with = "super::empty_as_none")]
-    group_id: Option<i32>,
+    group_id: Option<GroupId>,
 }
 
 pub async fn update_ingredient(
@@ -139,8 +142,8 @@ async fn assert_can_edit_sources(
 ) -> foodlib_new::Result<()> {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
     let user_groups = foodlib.users().get_user_groups(user.id).await?;
-    let user_group_ids: Vec<i32> = user_groups.iter().map(|g| g.id).collect();
-    if !can_edit(ingredient.group_id, &user_group_ids, user) {
+    let user_group_ids: Vec<GroupId> = user_groups.iter().map(|g| g.id).collect();
+    if !can_edit(ingredient.group_id, &user_group_ids, &user) {
         return Err(Error::Forbidden(
             "You don't have permission to edit sources for this ingredient".into(),
         ));
@@ -196,7 +199,7 @@ async fn delete_source(
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
     let user_groups = foodlib.users().get_user_groups(user.id).await?;
-    let user_group_ids: Vec<i32> = user_groups.iter().map(|g| g.id).collect();
+    let user_group_ids: Vec<GroupId> = user_groups.iter().map(|g| g.id).collect();
     if !can_edit(ingredient.group_id, &user_group_ids, &user) {
         return Err(Error::Forbidden(
             "You don't have permission to delete sources for this ingredient".into(),
@@ -251,7 +254,7 @@ pub async fn render_ingredients_view(foodlib: FoodLib, user: Option<User>) -> Ma
 fn filter_ingredients<'a>(
     ingredients: &'a [IngredientWithSource],
     filters: &IngredientFilters,
-    user_group_ids: &[i32],
+    user_group_ids: &[GroupId],
 ) -> Vec<&'a IngredientWithSource> {
     let needle = filters.search.to_lowercase();
     let mine_only = filters.mine_only();
@@ -267,7 +270,7 @@ fn filter_ingredients<'a>(
 fn ingredient_rows(
     ingredients: &[&IngredientWithSource],
     user: Option<&User>,
-    user_group_ids: &[i32],
+    user_group_ids: &[GroupId],
 ) -> Markup {
     html! {
         @for ingredient in ingredients {
@@ -279,7 +282,7 @@ fn ingredient_rows(
 fn render_ingredients_page(
     ingredients: &[&IngredientWithSource],
     user: Option<&User>,
-    user_group_ids: &[i32],
+    user_group_ids: &[GroupId],
     filters: &IngredientFilters,
 ) -> Markup {
     let search_value = filters.search.clone();
@@ -335,7 +338,7 @@ fn render_ingredients_page(
 /// After a successful POST the entire page is re-rendered (server retargets
 /// to #content) which restores a fresh empty add-row, and the after-request
 /// handler refocuses the name input so the user can keep adding.
-fn ingredient_add_row(user: Option<&User>, _user_group_ids: &[i32]) -> Markup {
+fn ingredient_add_row(user: Option<&User>, _user_group_ids: &[GroupId]) -> Markup {
     let is_admin = user.map_or(false, |u| u.is_admin);
     html! {
         tr id="ingredient--1" {
@@ -425,7 +428,7 @@ async fn sources_table(foodlib: FoodLib, user: Option<User>, id: Path<i32>) -> M
     let stores = foodlib.stores().list().await?;
     let ingredient = foodlib.ingredients().get(id.0).await?;
 
-    let user_group_ids: Vec<i32> = if let Some(u) = user.as_ref() {
+    let user_group_ids: Vec<GroupId> = if let Some(u) = user.as_ref() {
         foodlib
             .users()
             .get_user_groups(u.id)
@@ -475,7 +478,7 @@ async fn properties_dialog(foodlib: FoodLib, user: Option<User>, id: Path<i32>) 
     let props = foodlib.properties().get_ingredient_properties(id.0).await?;
     let ingredient = foodlib.ingredients().get(id.0).await?;
 
-    let user_group_ids: Vec<i32> = if let Some(u) = user.as_ref() {
+    let user_group_ids: Vec<GroupId> = if let Some(u) = user.as_ref() {
         foodlib
             .users()
             .get_user_groups(u.id)
@@ -627,7 +630,7 @@ async fn delete_property(
     Path((ingredient_id, property_id)): Path<(i32, i32)>,
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
-    let user_group_ids: Vec<i32> = foodlib
+    let user_group_ids: Vec<GroupId> = foodlib
         .users()
         .get_user_groups(user.id)
         .await
@@ -660,7 +663,7 @@ async fn add_property(
     Form(form): Form<AddPropertyForm>,
 ) -> MResponse {
     let ingredient = foodlib.ingredients().get(ingredient_id).await?;
-    let user_group_ids: Vec<i32> = foodlib
+    let user_group_ids: Vec<GroupId> = foodlib
         .users()
         .get_user_groups(user.id)
         .await
@@ -769,14 +772,14 @@ fn format_ingredient_source(
     }
 }
 
-fn can_edit(group_id: i32, user_group_ids: &[i32], user: &User) -> bool {
+fn can_edit(group_id: GroupId, user_group_ids: &[GroupId], user: &User) -> bool {
     user.is_admin || user_group_ids.contains(&group_id)
 }
 
 async fn fetch_ingredients_and_groups(
     foodlib: &FoodLib,
     user: Option<&User>,
-) -> Result<(Vec<IngredientWithSource>, Vec<i32>), foodlib_new::Error> {
+) -> Result<(Vec<IngredientWithSource>, Vec<GroupId>), foodlib_new::Error> {
     let ingredients = foodlib.ingredients().list_with_sources().await?;
     let user_group_ids = match user {
         Some(u) => foodlib
@@ -794,7 +797,7 @@ async fn fetch_ingredients_and_groups(
 fn format_ingredient(
     ingredient: &IngredientWithSource,
     user: Option<&User>,
-    user_group_ids: &[i32],
+    user_group_ids: &[GroupId],
 ) -> Markup {
     let sources_button_text = if ingredient.has_sources { "" } else { "⚠️" };
     let can_edit_this = user.map_or(false, |u| can_edit(ingredient.group_id, user_group_ids, u));

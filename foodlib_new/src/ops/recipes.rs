@@ -3,6 +3,7 @@ use crate::error::{Error, Result};
 use crate::recipe::{RecipeMetaIngredient, RecipeStats, ResolvedRecipe};
 use sqlx::PgPool;
 use std::sync::Arc;
+use crate::types::domain_id::GroupId;
 
 /// Operations for managing recipes and their components (ingredients, steps, meta-recipes)
 ///
@@ -38,7 +39,7 @@ impl RecipeOps {
             "#,
             recipe.name,
             recipe.comment,
-            recipe.group_id,
+            recipe.group_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -110,10 +111,10 @@ impl RecipeOps {
         Ok(record)
     }
 
-    pub async fn set_group(&self, recipe_id: i32, group_id: i32) -> Result<()> {
+    pub async fn set_group(&self, recipe_id: i32, group_id: GroupId) -> Result<()> {
         sqlx::query!(
             r#"UPDATE recipes SET group_id = $1 WHERE recipe_id = $2"#,
-            group_id,
+            group_id.get(),
             recipe_id
         )
         .execute(&*self.pool)

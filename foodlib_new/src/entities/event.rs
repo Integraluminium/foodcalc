@@ -1,6 +1,7 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
+use crate::types::domain_id::GroupId;
 
 /// A physical location/place where meals are served
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -17,7 +18,7 @@ pub struct Event {
     pub name: String,
     pub comment: Option<String>,
     pub budget: Option<BigDecimal>,
-    pub group_id: i32,
+    pub group_id: GroupId,
 }
 
 /// An event that has not been inserted yet; the database assigns its id.
@@ -26,7 +27,7 @@ pub struct NewEvent {
     pub name: String,
     pub comment: Option<String>,
     pub budget: Option<BigDecimal>,
-    pub group_id: i32,
+    pub group_id: GroupId,
 }
 
 /// A scheduled shopping trip for an event

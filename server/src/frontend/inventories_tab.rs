@@ -12,7 +12,7 @@ use foodlib_new::{
 };
 use maud::{html, Markup};
 use serde::Deserialize;
-
+use foodlib_new::types::domain_id::GroupId;
 use super::MResponse;
 use crate::frontend::{icons, move_group};
 use crate::MyAppState;
@@ -414,7 +414,7 @@ async fn create_inventory(
 #[derive(Deserialize)]
 struct RenameForm {
     name: String,
-    group_id: i32,
+    group_id: GroupId,
 }
 
 async fn rename_inventory(

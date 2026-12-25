@@ -1,5 +1,6 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
+use crate::types::domain_id::GroupId;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Ingredient {
@@ -7,7 +8,7 @@ pub struct Ingredient {
     pub name: String,
     pub energy: BigDecimal,
     pub comment: Option<String>,
-    pub group_id: i32,
+    pub group_id: GroupId,
 }
 
 /// An ingredient that has not been inserted yet.
@@ -16,7 +17,7 @@ pub struct NewIngredient {
     pub name: String,
     pub energy: BigDecimal,
     pub comment: Option<String>,
-    pub group_id: i32,
+    pub group_id: GroupId,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -25,7 +26,7 @@ pub struct IngredientWithSource {
     pub name: String,
     pub energy: BigDecimal,
     pub comment: Option<String>,
-    pub group_id: i32,
+    pub group_id: GroupId,
     pub has_sources: bool,
 }
 

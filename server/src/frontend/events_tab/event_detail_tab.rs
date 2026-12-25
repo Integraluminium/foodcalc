@@ -522,6 +522,7 @@ async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<i32>) -> MRespo
 
 use bigdecimal::BigDecimal;
 use std::collections::HashMap;
+use foodlib_new::types::domain_id::GroupId;
 
 async fn render_ingredients_without_tours(
     foodlib: FoodLib,
@@ -694,7 +695,7 @@ struct EventForm {
     name: String,
     comment: String,
     budget: Option<f64>,
-    group_id: i32,
+    group_id: GroupId,
 }
 
 async fn update_event(
@@ -709,7 +710,7 @@ async fn update_event(
         move_group::assert_can_move_to(&ctx, event_data.group_id)?;
     }
     let budget = event_data.budget.and_then(bigdecimal::BigDecimal::from_f64);
-    let current_group_id = current.group_id;
+    let current_group_id: GroupId = current.group_id;
 
     // The group is moved separately below; `update` doesn't touch group_id.
     let event = Event {

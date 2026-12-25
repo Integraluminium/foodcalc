@@ -5,6 +5,7 @@ use foodlib_new::auth_context::AuthCtx;
 use foodlib_new::user::User;
 use maud::{html, Markup};
 use serde::Deserialize;
+use foodlib_new::types::domain_id::GroupId;
 
 mod event_detail_tab;
 
@@ -111,7 +112,7 @@ pub async fn delete(foodlib: FoodLib, ctx: AuthCtx, Path(event_id): Path<i32>) -
 
 pub async fn event_list(foodlib: FoodLib, user: User) -> Markup {
     let events = foodlib.events().list().await.unwrap_or_default();
-    let user_group_ids: Vec<i32> = foodlib
+    let user_group_ids: Vec<GroupId> = foodlib
         .users()
         .get_user_groups(user.id)
         .await
@@ -170,7 +171,7 @@ pub async fn search(foodlib: FoodLib, user: User, query: Form<SearchParameters>)
     let query_str = query.search.to_lowercase();
     let mine_only = query.mine_only.is_some();
     let events = foodlib.events().list().await.unwrap_or_default();
-    let user_group_ids: Vec<i32> = foodlib
+    let user_group_ids: Vec<GroupId> = foodlib
         .users()
         .get_user_groups(user.id)
         .await

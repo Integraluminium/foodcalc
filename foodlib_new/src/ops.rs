@@ -12,6 +12,7 @@ pub mod events;
 pub mod inventories;
 pub mod meals;
 pub mod users;
+pub mod groups;
 
 #[cfg(test)]
 pub mod events_test;

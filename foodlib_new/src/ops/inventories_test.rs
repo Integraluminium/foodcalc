@@ -3,6 +3,7 @@
 use crate::{entities::inventory::*, error::Error, ops::inventories::InventoryOps};
 use bigdecimal::BigDecimal;
 use pretty_assertions::assert_eq;
+use crate::types::domain_id::GroupId;
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_inventory(pool: sqlx::PgPool) {
@@ -10,7 +11,7 @@ async fn test_create_inventory(pool: sqlx::PgPool) {
 
     let inventory = NewInventory {
         name: "Test Inventory".to_string(),
-        group_id: 1,
+        group_id: GroupId(1),
     };
 
     let created = ops.create(inventory.clone()).await.unwrap();
@@ -30,7 +31,7 @@ async fn test_update_inventory(pool: sqlx::PgPool) {
     let inventory = ops
         .create(NewInventory {
             name: "Test Inventory".to_string(),
-            group_id: 1,
+            group_id: GroupId(1),
         })
         .await
         .unwrap();
@@ -39,7 +40,7 @@ async fn test_update_inventory(pool: sqlx::PgPool) {
         .update(Inventory {
             id: inventory.id,
             name: "Updated Inventory".to_string(),
-            group_id: 1,
+            group_id: GroupId(1),
         })
         .await
         .unwrap();
@@ -59,7 +60,7 @@ async fn test_delete_inventory(pool: sqlx::PgPool) {
     let inventory = ops
         .create(NewInventory {
             name: "To Delete".to_string(),
-            group_id: 1,
+            group_id: GroupId(1),
         })
         .await
         .unwrap();
