@@ -12,7 +12,7 @@ use foodlib_new::auth_context::AuthCtx;
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-use foodlib_new::types::domain_id::EventId;
+use foodlib_new::types::domain_id::{EventId, RecipeId};
 
 pub(crate) fn event_edit_meal_router() -> axum::Router<MyAppState> {
     axum::Router::new()
@@ -50,7 +50,7 @@ async fn meal_price_per_serving_cell(
 
 #[derive(Clone, PartialEq, Deserialize)]
 pub struct MealForm {
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub place_id: Option<i32>,
     pub start_time: String,
     pub end_time: String,
@@ -155,7 +155,7 @@ pub async fn update_meal(
 
 #[derive(Deserialize, Default)]
 pub struct MealPrefill {
-    recipe_id: Option<i32>,
+    recipe_id: Option<RecipeId>,
     start_time: Option<String>,
     servings: Option<i32>,
 }
@@ -164,7 +164,7 @@ pub struct MealPrefill {
 /// prefilled from the event's add-row. Recipe and place stay `None` until the
 /// user picks one, so no real row is preselected by accident.
 struct MealDraft {
-    recipe_id: Option<i32>,
+    recipe_id: Option<RecipeId>,
     place_id: Option<i32>,
     start_time: OffsetDateTime,
     end_time: OffsetDateTime,

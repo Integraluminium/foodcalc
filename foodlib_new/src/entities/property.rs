@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use crate::types::domain_id::RecipeId;
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Property {
@@ -22,7 +23,7 @@ pub struct IngredientProperties {
 // For summarizing dietary requirements/restrictions across recipes
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RecipeProperties {
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub recipe_name: String,
     pub properties: Vec<Property>,
 }

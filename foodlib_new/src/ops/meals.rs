@@ -6,7 +6,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::EventId;
+use crate::types::domain_id::{EventId, RecipeId};
 
 #[derive(Clone)]
 pub struct MealOps {
@@ -181,7 +181,7 @@ impl MealOps {
     pub async fn update_meal(
         &self,
         meal_id: i32,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         place_id: i32,
         start_time: OffsetDateTime,
         end_time: OffsetDateTime,
@@ -202,7 +202,7 @@ impl MealOps {
                 WHERE
                     meal_id = $8
             "#,
-            recipe_id,
+            recipe_id.get(),
             place_id,
             start_time,
             end_time,
@@ -233,7 +233,7 @@ impl MealOps {
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
             "#,
             meal.event_id.get(),
-            meal.recipe_id,
+            meal.recipe_id.get(),
             meal.place_id,
             meal.start_time,
             meal.end_time,
@@ -300,7 +300,7 @@ impl MealOps {
     pub async fn remove_meal_by_reference(
         &self,
         event_id: i32,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         place_id: i32,
         start_time: OffsetDateTime,
     ) -> Result<()> {
@@ -314,7 +314,7 @@ impl MealOps {
                     start_time = $4
             "#,
             event_id,
-            recipe_id,
+            recipe_id.get(),
             place_id,
             start_time,
         )
@@ -390,7 +390,7 @@ impl MealOps {
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 "#,
                 meal.event_id.get(),
-                meal.recipe_id,
+                meal.recipe_id.get(),
                 meal.place_id,
                 meal.comment,
                 meal.energy,

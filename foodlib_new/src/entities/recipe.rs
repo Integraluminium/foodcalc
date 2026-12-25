@@ -1,11 +1,11 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::types::PgInterval;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{GroupId, RecipeId};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Recipe {
-    pub id: i32,
+    pub id: RecipeId,
     pub name: String,
     pub comment: Option<String>,
     pub group_id: GroupId,
@@ -26,7 +26,7 @@ pub struct NewRecipe {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RecipeIngredient {
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub ingredient_id: i32,
     pub amount: BigDecimal,
     pub unit_id: i32,
@@ -36,7 +36,7 @@ pub struct RecipeIngredient {
 #[derive(Debug, Clone)]
 pub struct RecipeStep {
     pub id: i32,
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub order: f64,
     pub name: String,
     pub description: String,
@@ -47,7 +47,7 @@ pub struct RecipeStep {
 /// A recipe step that has not been inserted yet.
 #[derive(Debug, Clone)]
 pub struct NewRecipeStep {
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub order: f64,
     pub name: String,
     pub description: String,
@@ -57,34 +57,34 @@ pub struct NewRecipeStep {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RecipeMetaIngredient {
-    pub parent_id: i32,
-    pub child_id: i32,
+    pub parent_id: RecipeId,
+    pub child_id: RecipeId,
     pub weight: BigDecimal,
     pub name: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct RecipeStats {
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub weight: BigDecimal,
     pub energy: BigDecimal,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SubRecipe {
-    pub subrecipe_id: i32,
+    pub subrecipe_id: RecipeId,
     pub recipe: String,
     pub ingredient: String,
     pub subrecipe: String,
     pub weight: BigDecimal,
     pub is_subrecipe: bool,
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub subrecipe_hierarchy: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResolvedRecipe {
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub recipe_name: String,
     pub ingredient_id: i32,
     pub ingredient_name: String,

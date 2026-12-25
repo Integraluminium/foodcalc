@@ -3,7 +3,7 @@ use crate::error::{Error, Result};
 use crate::recipe::{RecipeMetaIngredient, RecipeStats, ResolvedRecipe};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{GroupId, RecipeId};
 
 /// Operations for managing recipes and their components (ingredients, steps, meta-recipes)
 ///
@@ -47,7 +47,7 @@ impl RecipeOps {
         Ok(record)
     }
 
-    pub async fn get(&self, id: i32) -> Result<Recipe> {
+    pub async fn get(&self, id: RecipeId) -> Result<Recipe> {
         let record = sqlx::query_as!(
             Recipe,
             r#"
@@ -55,7 +55,7 @@ impl RecipeOps {
             FROM recipes
             WHERE recipe_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -98,7 +98,7 @@ impl RecipeOps {
             "#,
             recipe.name,
             recipe.comment,
-            recipe.id,
+            recipe.id.get(),
             recipe.weighed_in
         )
         .fetch_optional(&*self.pool)
@@ -111,40 +111,40 @@ impl RecipeOps {
         Ok(record)
     }
 
-    pub async fn set_group(&self, recipe_id: i32, group_id: GroupId) -> Result<()> {
+    pub async fn set_group(&self, recipe_id: RecipeId, group_id: GroupId) -> Result<()> {
         sqlx::query!(
             r#"UPDATE recipes SET group_id = $1 WHERE recipe_id = $2"#,
             group_id.get(),
-            recipe_id
+            recipe_id.get()
         )
         .execute(&*self.pool)
         .await?;
         Ok(())
     }
 
-    pub async fn delete(&self, id: i32) -> Result<()> {
+    pub async fn delete(&self, id: RecipeId) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
-        sqlx::query!(r#"DELETE FROM recipe_ingredients WHERE recipe_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM recipe_ingredients WHERE recipe_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query!(r#"DELETE FROM steps WHERE recipe_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM steps WHERE recipe_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
         sqlx::query!(
             r#"DELETE FROM meta_recipes WHERE parent_id = $1 OR child_id = $1"#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
 
-        sqlx::query!(r#"DELETE FROM event_meals WHERE recipe_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM event_meals WHERE recipe_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
-        let result = sqlx::query!(r#"DELETE FROM recipes WHERE recipe_id = $1"#, id)
+        let result = sqlx::query!(r#"DELETE FROM recipes WHERE recipe_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
@@ -202,7 +202,7 @@ impl RecipeOps {
             INSERT INTO recipe_ingredients (recipe_id, ingredient_id, amount, unit_id)
             VALUES ($1, $2, $3, $4)
             "#,
-            ingredient.recipe_id,
+            ingredient.recipe_id.get(),
             ingredient.ingredient_id,
             ingredient.amount,
             ingredient.unit_id,
@@ -223,7 +223,7 @@ impl RecipeOps {
             SET amount = $3, unit_id = $4
             WHERE recipe_id = $1 AND ingredient_id = $2
             "#,
-            ingredient.recipe_id,
+            ingredient.recipe_id.get(),
             ingredient.ingredient_id,
             ingredient.amount,
             ingredient.unit_id,
@@ -244,13 +244,13 @@ impl RecipeOps {
         Ok(ingredient)
     }
 
-    pub async fn delete_ingredient(&self, recipe_id: i32, ingredient_id: i32) -> Result<()> {
+    pub async fn delete_ingredient(&self, recipe_id: RecipeId, ingredient_id: i32) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM recipe_ingredients 
             WHERE recipe_id = $1 AND ingredient_id = $2
             "#,
-            recipe_id,
+            recipe_id.get(),
             ingredient_id,
         )
         .execute(&*self.pool)
@@ -266,7 +266,7 @@ impl RecipeOps {
         Ok(())
     }
 
-    pub async fn get_ingredients(&self, recipe_id: i32) -> Result<Vec<RecipeIngredient>> {
+    pub async fn get_ingredients(&self, recipe_id: RecipeId) -> Result<Vec<RecipeIngredient>> {
         let records = sqlx::query_as!(
             RecipeIngredient,
             r#"
@@ -275,7 +275,7 @@ impl RecipeOps {
             WHERE recipe_id = $1
             ORDER BY ingredient_id
             "#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -296,7 +296,7 @@ impl RecipeOps {
                 step_name as name, step_description as description,
                 fixed_duration, duration_per_kg
             "#,
-            step.recipe_id,
+            step.recipe_id.get(),
             step.order,
             step.name,
             step.description,
@@ -340,13 +340,13 @@ impl RecipeOps {
         Ok(record)
     }
 
-    pub async fn delete_step(&self, recipe_id: i32, step_id: i32) -> Result<()> {
+    pub async fn delete_step(&self, recipe_id: RecipeId, step_id: i32) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM steps 
             WHERE recipe_id = $1 AND step_id = $2
             "#,
-            recipe_id,
+            recipe_id.get(),
             step_id,
         )
         .execute(&*self.pool)
@@ -362,7 +362,7 @@ impl RecipeOps {
         Ok(())
     }
 
-    pub async fn get_steps(&self, recipe_id: i32) -> Result<Vec<RecipeStep>> {
+    pub async fn get_steps(&self, recipe_id: RecipeId) -> Result<Vec<RecipeStep>> {
         let records = sqlx::query_as!(
             RecipeStep,
             r#"
@@ -374,7 +374,7 @@ impl RecipeOps {
             WHERE recipe_id = $1
             ORDER BY step_order
             "#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -401,7 +401,7 @@ impl RecipeOps {
     ///
     /// # Errors
     /// - If database operation fails
-    pub async fn get_meta_ingredients(&self, recipe_id: i32) -> Result<Vec<RecipeMetaIngredient>> {
+    pub async fn get_meta_ingredients(&self, recipe_id: RecipeId) -> Result<Vec<RecipeMetaIngredient>> {
         let records = sqlx::query_as!(
             RecipeMetaIngredient,
             r#"
@@ -414,7 +414,7 @@ impl RecipeOps {
             WHERE parent_id = $1
             ORDER BY child_id
             "#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -428,8 +428,8 @@ impl RecipeOps {
             INSERT INTO meta_recipes (parent_id, child_id, weight)
             VALUES ($1, $2, $3)
             "#,
-            meta.parent_id,
-            meta.child_id,
+            meta.parent_id.get(),
+            meta.child_id.get(),
             meta.weight,
         )
         .execute(&*self.pool)
@@ -448,8 +448,8 @@ impl RecipeOps {
             SET weight = $3
             WHERE parent_id = $1 AND child_id = $2
             "#,
-            meta.parent_id,
-            meta.child_id,
+            meta.parent_id.get(),
+            meta.child_id.get(),
             meta.weight,
         )
         .execute(&*self.pool)
@@ -465,14 +465,14 @@ impl RecipeOps {
         Ok(meta)
     }
 
-    pub async fn delete_meta_ingredient(&self, parent_id: i32, child_id: i32) -> Result<()> {
+    pub async fn delete_meta_ingredient(&self, parent_id: RecipeId, child_id: RecipeId) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM meta_recipes 
             WHERE parent_id = $1 AND child_id = $2
             "#,
-            parent_id,
-            child_id,
+            parent_id.get(),
+            child_id.get(),
         )
         .execute(&*self.pool)
         .await?;
@@ -488,7 +488,7 @@ impl RecipeOps {
     }
 
     // Advanced operations
-    pub async fn get_resolved_recipe(&self, recipe_id: i32) -> Result<Vec<ResolvedRecipe>> {
+    pub async fn get_resolved_recipe(&self, recipe_id: RecipeId) -> Result<Vec<ResolvedRecipe>> {
         let records = sqlx::query_as!(
             ResolvedRecipe,
             r#"
@@ -508,7 +508,7 @@ impl RecipeOps {
             WHERE r.recipe_id = $1
             ORDER BY COALESCE(sr.name, i.name)
             "#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -516,7 +516,7 @@ impl RecipeOps {
         Ok(records)
     }
 
-    pub async fn get_recipe_stats(&self, recipe_id: i32) -> Result<RecipeStats> {
+    pub async fn get_recipe_stats(&self, recipe_id: RecipeId) -> Result<RecipeStats> {
         sqlx::query_as!(
             RecipeStats,
             r#"
@@ -527,7 +527,7 @@ impl RecipeOps {
             FROM recipe_stats
             WHERE recipe_id = $1
             "#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -581,7 +581,7 @@ impl RecipeOps {
     /// Replaces all existing entries with the new ones.
     pub async fn update_recipe_entries(
         &self,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         regular_ingredients: Vec<RecipeIngredient>,
         meta_ingredients: Vec<RecipeMetaIngredient>,
     ) -> Result<()> {
@@ -590,12 +590,12 @@ impl RecipeOps {
         // Delete all existing ingredients and meta recipes
         sqlx::query!(
             "DELETE FROM recipe_ingredients WHERE recipe_id = $1",
-            recipe_id
+            recipe_id.get()
         )
         .execute(&mut *tx)
         .await?;
 
-        sqlx::query!("DELETE FROM meta_recipes WHERE parent_id = $1", recipe_id)
+        sqlx::query!("DELETE FROM meta_recipes WHERE parent_id = $1", recipe_id.get())
             .execute(&mut *tx)
             .await?;
 
@@ -606,7 +606,7 @@ impl RecipeOps {
             INSERT INTO recipe_ingredients (recipe_id, ingredient_id, amount, unit_id)
             VALUES ($1, $2, $3, $4)
             "#,
-                recipe_id,
+                recipe_id.get(),
                 ingredient.ingredient_id,
                 ingredient.amount,
                 ingredient.unit_id,
@@ -622,8 +622,8 @@ impl RecipeOps {
             INSERT INTO meta_recipes (parent_id, child_id, weight)
             VALUES ($1, $2, $3)
             "#,
-                recipe_id,
-                meta.child_id,
+                recipe_id.get(),
+                meta.child_id.get(),
                 meta.weight,
             )
             .execute(&mut *tx)
@@ -634,11 +634,11 @@ impl RecipeOps {
         Ok(())
     }
 
-    pub async fn update_recipe_steps(&self, recipe_id: i32, steps: Vec<RecipeStep>) -> Result<()> {
+    pub async fn update_recipe_steps(&self, recipe_id: RecipeId, steps: Vec<RecipeStep>) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
         // Delete existing steps
-        sqlx::query!(r#"DELETE FROM steps WHERE recipe_id = $1"#, recipe_id)
+        sqlx::query!(r#"DELETE FROM steps WHERE recipe_id = $1"#, recipe_id.get())
             .execute(&mut *tx)
             .await?;
 
@@ -652,7 +652,7 @@ impl RecipeOps {
                 )
                 VALUES ($1, $2, $3, $4, $5, $6)
                 "#,
-                recipe_id,
+                recipe_id.get(),
                 step.order,
                 step.name,
                 step.description,

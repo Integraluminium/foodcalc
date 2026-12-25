@@ -6,7 +6,7 @@ use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::{macros::time, OffsetDateTime};
-use crate::types::domain_id::EventId;
+use crate::types::domain_id::{EventId, RecipeId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_get_event_meals(pool: PgPool) {
@@ -17,7 +17,7 @@ async fn test_get_event_meals(pool: PgPool) {
 
     let meal = &meals[0];
     assert_eq!(meal.event_id, EventId(1));
-    assert_eq!(meal.recipe_id, 1);
+    assert_eq!(meal.recipe_id, RecipeId(1));
     assert_eq!(meal.name, "Simple Pasta");
     assert_eq!(meal.servings, 4);
 }
@@ -28,7 +28,7 @@ async fn test_get_meal(pool: PgPool) {
 
     let meal = ops.get_meal(1).await.unwrap();
     assert_eq!(meal.event_id, EventId(1));
-    assert_eq!(meal.recipe_id, 1);
+    assert_eq!(meal.recipe_id, RecipeId(1));
     assert_eq!(meal.name, "Simple Pasta");
     assert_eq!(meal.servings, 4);
 }
@@ -51,7 +51,7 @@ async fn test_update_meal(pool: PgPool) {
 
     ops.update_meal(
         1,
-        2,
+        RecipeId(2),
         1,
         start_time,
         end_time,
@@ -63,7 +63,7 @@ async fn test_update_meal(pool: PgPool) {
     .unwrap();
 
     let updated_meal = ops.get_meal(1).await.unwrap();
-    assert_eq!(updated_meal.recipe_id, 2);
+    assert_eq!(updated_meal.recipe_id, RecipeId(2));
     assert_eq!(updated_meal.place_id, 1);
     assert_eq!(updated_meal.energy, BigDecimal::from(1800));
     assert_eq!(updated_meal.servings, 6);
@@ -80,7 +80,7 @@ async fn test_add_meal(pool: PgPool) {
 
     ops.add_meal(NewMeal {
         event_id: EventId(2),
-        recipe_id: 3,
+        recipe_id: RecipeId(3),
         place_id: 1,
         start_time,
         end_time,
@@ -97,7 +97,7 @@ async fn test_add_meal(pool: PgPool) {
 
     let new_meal = &meals[0];
     assert_eq!(new_meal.event_id, EventId(2));
-    assert_eq!(new_meal.recipe_id, 3);
+    assert_eq!(new_meal.recipe_id, RecipeId(3));
     assert_eq!(new_meal.place_id, 1);
     assert_eq!(new_meal.energy, BigDecimal::from(1500));
     assert_eq!(new_meal.servings, 8);
@@ -120,7 +120,7 @@ async fn test_remove_meal_by_reference(pool: PgPool) {
 
     ops.remove_meal_by_reference(
         1,
-        1,
+        RecipeId(1),
         1,
         time::macros::datetime!(2024-12-04 18:00).assume_utc(),
     )
@@ -153,7 +153,7 @@ async fn test_update_event_meals(pool: PgPool) {
 
     let meals = vec![NewMeal {
         event_id: EventId(1),
-        recipe_id: 2,
+        recipe_id: RecipeId(2),
         place_id: 1,
         start_time,
         end_time,
@@ -168,7 +168,7 @@ async fn test_update_event_meals(pool: PgPool) {
     assert_eq!(updated_meals.len(), 1);
 
     let updated_meal = &updated_meals[0];
-    assert_eq!(updated_meal.recipe_id, 2);
+    assert_eq!(updated_meal.recipe_id, RecipeId(2));
     assert_eq!(updated_meal.place_id, 1);
     assert_eq!(updated_meal.weight, BigDecimal::new(102.into(), 2));
     assert_eq!(updated_meal.energy, BigDecimal::from(3400));

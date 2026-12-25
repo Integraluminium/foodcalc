@@ -7,6 +7,7 @@ use crate::{
     entities::property::*,
     error::{Error, Result},
 };
+use crate::types::domain_id::RecipeId;
 
 #[derive(Clone)]
 pub struct PropertyOps {
@@ -197,10 +198,10 @@ impl PropertyOps {
     }
 
     // Recipe property analysis
-    pub async fn get_recipe_properties(&self, recipe_id: i32) -> Result<RecipeProperties> {
+    pub async fn get_recipe_properties(&self, recipe_id: RecipeId) -> Result<RecipeProperties> {
         let recipe_name: String = sqlx::query_scalar!(
             r#"SELECT name FROM recipes WHERE recipe_id = $1"#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -219,7 +220,7 @@ impl PropertyOps {
             WHERE r.recipe_id = $1
             ORDER BY fp.name
             "#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -235,7 +236,7 @@ impl PropertyOps {
             JOIN ingredients i ON i.ingredient_id = r.ingredient_id
             WHERE r.recipe_id = $1
             "#,
-            recipe_id
+            recipe_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;

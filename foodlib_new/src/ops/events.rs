@@ -4,7 +4,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId};
+use crate::types::domain_id::{EventId, GroupId, RecipeId};
 
 /// Operations for managing events and their associated data
 pub struct EventOps {
@@ -192,7 +192,7 @@ impl EventOps {
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                     "#,
                     new_event.id.get(),
-                    meal.recipe_id,
+                    meal.recipe_id.get(),
                     meal.place_id,
                     meal.start_time,
                     meal.end_time,
@@ -277,7 +277,7 @@ impl EventOps {
                 VALUES ($1, $2, $3, $4, $5)
                 "#,
                 new_event.id.get(),
-                prep.recipe_id,
+                prep.recipe_id.get(),
                 prep.prep_date,
                 prep.use_from,
                 prep.use_until,
@@ -663,13 +663,13 @@ impl EventOps {
             RETURNING 
                 prep_id as id,
                 event_id as "event_id: EventId",
-                recipe_id,
+                recipe_id as "recipe_id: RecipeId",
                 prep_date,
                 use_from,
                 use_until
             "#,
             prep.event_id.get(),
-            prep.recipe_id,
+            prep.recipe_id.get(),
             prep.prep_date,
             prep.use_from,
             prep.use_until,
@@ -701,7 +701,7 @@ impl EventOps {
                 use_until
             "#,
             prep.id,
-            prep.recipe_id,
+            prep.recipe_id.get(),
             prep.prep_date,
             prep.use_from,
             prep.use_until,

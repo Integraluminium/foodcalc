@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
-use foodlib_new::types::domain_id::EventId;
+use foodlib_new::types::domain_id::{EventId, RecipeId};
 
 #[derive(Clone, Deserialize, Serialize)]
 struct MealStatus {
@@ -32,7 +32,7 @@ struct MealStatus {
     over: bool,
     msg: Option<String>,
     recipe: String,
-    recipe_id: i32,
+    recipe_id: RecipeId,
     place: String,
     meal_id: i32,
     event_id: EventId, // Added event_id for cache invalidation
@@ -254,9 +254,9 @@ async fn get_event_meals_internal(
 async fn fetch_allergens_for_meals(
     food_lib: &FoodLib,
     meals: &[Meal],
-) -> HashMap<i32, (Vec<String>, DietaryStatus)> {
+) -> HashMap<RecipeId, (Vec<String>, DietaryStatus)> {
     use std::collections::HashSet;
-    let recipe_ids: HashSet<i32> = meals.iter().map(|m| m.recipe_id).collect();
+    let recipe_ids: HashSet<RecipeId> = meals.iter().map(|m| m.recipe_id).collect();
     let mut out = HashMap::new();
     for recipe_id in recipe_ids {
         let props = food_lib
@@ -304,7 +304,7 @@ fn process_meals(
     meals: Vec<Meal>,
     meal_states: &HashMap<i32, MealStatus>,
     event_id: EventId,
-    allergens: &HashMap<i32, (Vec<String>, DietaryStatus)>,
+    allergens: &HashMap<RecipeId, (Vec<String>, DietaryStatus)>,
 ) -> Vec<FullMealStatus> {
     let current_time = now();
 

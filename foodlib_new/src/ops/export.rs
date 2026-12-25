@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::collections::HashSet;
 use std::sync::Arc;
 use time::format_description;
-use crate::types::domain_id::EventId;
+use crate::types::domain_id::{EventId, RecipeId};
 
 pub struct RecipeInfo {
     pub name: String,
@@ -27,7 +27,7 @@ pub struct RecipeInfo {
     /// Subrecipe ids that are prepped ahead for this event. Their own recipe
     /// section is omitted (assumed already made) and their meta-ingredient row is
     /// marked "aus Food Prep". Empty when there is no event/prep context.
-    pub prepped_subrecipe_ids: Vec<i32>,
+    pub prepped_subrecipe_ids: Vec<RecipeId>,
     /// True when the recipe's ingredient amounts have been weighed and verified
     /// accurate to the gram ("eingewogen"); rendered as a badge on the sheet.
     pub weighed_in: bool,
@@ -55,7 +55,7 @@ pub struct SubrecipeSection {
 #[derive(Debug, Clone)]
 pub struct MealAllergenInfo {
     pub meal_id: i32,
-    pub recipe_id: i32,
+    pub recipe_id: RecipeId,
     pub recipe_name: String,
     pub place: String,
     pub servings: i32,
@@ -74,7 +74,7 @@ pub struct EventAllergenInfo {
 /// Prep availability windows for one event, fetched once and queried in memory.
 struct PrepWindows {
     /// (prepped recipe id, use_from, use_until).
-    windows: Vec<(i32, time::OffsetDateTime, time::OffsetDateTime)>,
+    windows: Vec<(RecipeId, time::OffsetDateTime, time::OffsetDateTime)>,
 }
 
 impl PrepWindows {
@@ -83,9 +83,9 @@ impl PrepWindows {
     fn ids_available_at(
         &self,
         consumer_time: time::OffsetDateTime,
-        exclude: Option<i32>,
-    ) -> Vec<i32> {
-        let mut ids: Vec<i32> = self
+        exclude: Option<RecipeId>,
+    ) -> Vec<RecipeId> {
+        let mut ids: Vec<RecipeId> = self
             .windows
             .iter()
             .filter(|(id, from, until)| {
@@ -116,7 +116,7 @@ impl ExportOps {
         // heavy aggregate computes but reading only `event_meals` + `recipe_stats`.
         let row = sqlx::query!(
             r#"
-            SELECT event_id as "event_id: EventId", recipe_id, start_time, servings, energy_per_serving
+            SELECT event_id as "event_id: EventId", recipe_id as "recipe_id: RecipeId", start_time, servings, energy_per_serving
             FROM event_meals
             WHERE meal_id = $1
             "#,
@@ -258,7 +258,7 @@ impl ExportOps {
 
     pub async fn fetch_subrecipes(
         &self,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         weight: BigDecimal,
     ) -> Result<Vec<SubRecipe>> {
         let mut subrecipes = sqlx::query_as!(
@@ -266,19 +266,19 @@ impl ExportOps {
             r#"
             SELECT
                 recipe as "recipe!",
-                recipe_id as "recipe_id!",
+                recipe_id as "recipe_id!: RecipeId",
                 ingredient as "ingredient!",
                 round(COALESCE(weight, 0) * $1, 10) as "weight!",
                 subrecipe as "subrecipe!",
                 is_subrecipe as "is_subrecipe!",
-                subrecipe_id as "subrecipe_id!",
+                subrecipe_id as "subrecipe_id!: RecipeId",
                 subrecipe_hierarchy
             FROM subrecipes as s
             WHERE recipe_id = $2
             ORDER BY recipe, subrecipe_id, ingredient
             "#,
             weight,
-            recipe_id,
+            recipe_id.get(),
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -296,7 +296,7 @@ impl ExportOps {
 
     pub async fn fetch_user_input_meal(
         &self,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         people: f64,
         calories: u32,
         date: String,
@@ -310,7 +310,7 @@ impl ExportOps {
 
     pub async fn fetch_subrecipes_from_user_input(
         &self,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         people: f64,
         calories: u32,
     ) -> Result<Vec<SubRecipe>> {
@@ -323,12 +323,12 @@ impl ExportOps {
 
     async fn calc_energy_to_weight(
         &self,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         energy: BigDecimal,
     ) -> Result<BigDecimal> {
         let recipe_stats = sqlx::query!(
             r#"SELECT weight, energy FROM recipe_stats WHERE recipe_id = $1"#,
-            recipe_id,
+            recipe_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -351,7 +351,7 @@ impl ExportOps {
 
     async fn fetch_recipe_info(
         &self,
-        recipe_id: i32,
+        recipe_id: RecipeId,
         weight: BigDecimal,
         date: String,
     ) -> Result<RecipeInfo> {
@@ -361,8 +361,8 @@ impl ExportOps {
         let mut keys = subrecipes
             .iter()
             .map(|sr| sr.subrecipe_id)
-            .collect::<Vec<i32>>();
-        let mut seen: HashSet<i32> = HashSet::new();
+            .collect::<Vec<RecipeId>>();
+        let mut seen: HashSet<RecipeId> = HashSet::new();
         keys.retain(|&x| seen.insert(x));
 
         let name = subrecipes
@@ -427,7 +427,7 @@ impl ExportOps {
     async fn event_prep_windows(&self, event_id: EventId) -> Result<PrepWindows> {
         let rows = sqlx::query!(
             r#"
-            SELECT recipe_id,
+            SELECT recipe_id as "recipe_id: RecipeId",
                    COALESCE(use_from, prep_date) as "use_from!",
                    use_until
             FROM food_prep
@@ -572,7 +572,7 @@ impl ExportOps {
             r#"
             SELECT
                 em.meal_id as "meal_id!",
-                em.recipe_id,
+                em.recipe_id as "recipe_id: RecipeId",
                 r.name as recipe_name,
                 p.name as place,
                 em.servings,

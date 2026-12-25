@@ -9,7 +9,7 @@ use foodlib_new::recipe::{NewRecipe, Recipe};
 use foodlib_new::user::User;
 use maud::{html, Markup};
 use serde::Deserialize;
-use foodlib_new::types::domain_id::GroupId;
+use foodlib_new::types::domain_id::{GroupId, RecipeId};
 use super::MResponse;
 use crate::frontend::{icons, LOGIN_URL};
 use crate::MyAppState;
@@ -62,7 +62,7 @@ pub async fn search(
     })
 }
 
-pub async fn export_recipe(Path(recipe_id): Path<i32>) -> Markup {
+pub async fn export_recipe(Path(recipe_id): Path<RecipeId>) -> Markup {
     html! {
          dialog class="dialog" id="popup" open="open" {
              div class="flex flex-col items-center justify-center p-2" {
@@ -95,7 +95,7 @@ pub struct ExportRecipe {
 
 pub async fn export_recipe_pdf(
     State(state): State<MyAppState>,
-    Path(recipe_id): Path<i32>,
+    Path(recipe_id): Path<RecipeId>,
     Form(form): Form<ExportRecipe>,
 ) -> Result<([(axum::http::HeaderName, String); 2], Vec<u8>), foodlib_new::Error> {
     let energy = form.energy;
@@ -134,7 +134,7 @@ pub async fn export_recipe_pdf(
 
 pub async fn shopping_list(
     State(state): State<MyAppState>,
-    Path(recipe_id): Path<i32>,
+    Path(recipe_id): Path<RecipeId>,
     Form(form): Form<ExportRecipe>,
 ) -> MResponse {
     let energy = form.energy;
@@ -172,7 +172,7 @@ pub async fn shopping_list(
 pub async fn delete_recipe_nqa(
     foodlib: FoodLib,
     user: User,
-    Path(recipe_id): Path<i32>,
+    Path(recipe_id): Path<RecipeId>,
 ) -> MResponse {
     // Only admins can delete recipes
     if !user.is_admin {
@@ -185,7 +185,7 @@ pub async fn delete_recipe_nqa(
     Ok(recipes_view(foodlib, Some(user)).await)
 }
 
-pub async fn delete_recipe(Path(recipe_id): Path<i32>, user: User) -> Markup {
+pub async fn delete_recipe(Path(recipe_id): Path<RecipeId>, user: User) -> Markup {
     // Only show delete dialog if user is admin
     if !user.is_admin {
         return html! {};
@@ -368,7 +368,7 @@ fn pretty_property(name: &str) -> String {
     }
 }
 
-async fn allergens_dialog(foodlib: FoodLib, Path(recipe_id): Path<i32>) -> MResponse {
+async fn allergens_dialog(foodlib: FoodLib, Path(recipe_id): Path<RecipeId>) -> MResponse {
     let rp = foodlib
         .properties()
         .get_recipe_properties(recipe_id)

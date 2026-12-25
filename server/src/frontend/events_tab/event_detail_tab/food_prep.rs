@@ -12,7 +12,7 @@ use foodlib_new::{
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-use foodlib_new::types::domain_id::EventId;
+use foodlib_new::types::domain_id::{EventId, RecipeId};
 use crate::{
     frontend::{events_tab::event_detail_tab, html_error, icons, MResponse},
     FoodLib, MyAppState,
@@ -33,7 +33,7 @@ pub(crate) fn food_prep_router() -> axum::Router<MyAppState> {
 
 #[derive(Deserialize)]
 struct InlinePrepForm {
-    recipe_id: i32,
+    recipe_id: RecipeId,
     prep_date: String,
     use_from: Option<String>,
     use_until: String,
@@ -71,7 +71,7 @@ async fn create_inline(
 struct FoodPrepForm {
     event_id: EventId,
     prep_id: Option<i32>,
-    recipe_id: i32,
+    recipe_id: RecipeId,
     prep_date: String,
     use_from: Option<String>,
     use_until: String,

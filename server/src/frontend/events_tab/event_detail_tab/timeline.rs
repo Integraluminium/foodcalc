@@ -31,7 +31,7 @@ use foodlib_new::auth_context::AuthCtx;
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, Date, Duration, OffsetDateTime, PrimitiveDateTime, Time};
-use foodlib_new::types::domain_id::EventId;
+use foodlib_new::types::domain_id::{EventId, RecipeId};
 use crate::{frontend::MResponse, FoodLib, MyAppState};
 
 pub(crate) fn timeline_router() -> axum::Router<MyAppState> {
@@ -164,7 +164,7 @@ async fn collect_items(foodlib: &FoodLib, event_id: EventId) -> foodlib_new::Res
     let tours = foodlib.events().get_shopping_tours(event_id).await?;
     let preps = foodlib.events().get_food_prep_tasks(event_id).await?;
 
-    let recipe_names: HashMap<i32, String> = foodlib
+    let recipe_names: HashMap<RecipeId, String> = foodlib
         .recipes()
         .list()
         .await?
