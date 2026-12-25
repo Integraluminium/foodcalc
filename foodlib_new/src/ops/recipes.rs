@@ -3,7 +3,7 @@ use crate::error::{Error, Result};
 use crate::recipe::{RecipeMetaIngredient, RecipeStats, ResolvedRecipe};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, RecipeId};
+use crate::types::domain_id::{GroupId, RecipeId, UserId, IngredientId, RecipeStepId};
 
 /// Operations for managing recipes and their components (ingredients, steps, meta-recipes)
 ///
@@ -35,7 +35,7 @@ impl RecipeOps {
             r#"
             INSERT INTO recipes (name, comment, group_id)
             VALUES ($1, $2, $3)
-            RETURNING recipe_id as id, name, comment, group_id, weighed_in
+            RETURNING recipe_id as "id: RecipeId", name, comment, group_id as "group_id: GroupId", weighed_in
             "#,
             recipe.name,
             recipe.comment,
@@ -51,7 +51,7 @@ impl RecipeOps {
         let record = sqlx::query_as!(
             Recipe,
             r#"
-            SELECT recipe_id as id, name, comment, group_id, weighed_in
+            SELECT recipe_id as "id: RecipeId", name, comment, group_id as "group_id: GroupId", weighed_in
             FROM recipes
             WHERE recipe_id = $1
             "#,
@@ -71,7 +71,7 @@ impl RecipeOps {
         let record = sqlx::query_as!(
             Recipe,
             r#"
-            SELECT recipe_id as id, name, comment, group_id, weighed_in
+            SELECT recipe_id as "id: RecipeId", name, comment, group_id as "group_id: GroupId", weighed_in
             FROM recipes
             WHERE name = $1
             "#,
@@ -94,7 +94,7 @@ impl RecipeOps {
             UPDATE recipes
             SET name = $1, comment = $2, weighed_in = $4
             WHERE recipe_id = $3
-            RETURNING recipe_id as id, name, comment, group_id, weighed_in
+            RETURNING recipe_id as "id: RecipeId", name, comment, group_id as "group_id: GroupId", weighed_in
             "#,
             recipe.name,
             recipe.comment,
@@ -160,18 +160,18 @@ impl RecipeOps {
     }
 
     /// Lists recipes whose group the user belongs to
-    pub async fn list_for_user(&self, user_id: i64) -> Result<Vec<Recipe>> {
+    pub async fn list_for_user(&self, user_id: UserId) -> Result<Vec<Recipe>> {
         let records = sqlx::query_as!(
             Recipe,
             r#"
-            SELECT recipe_id as id, name, comment, group_id, weighed_in
+            SELECT recipe_id as "id: RecipeId", name, comment, group_id as "group_id: GroupId", weighed_in
             FROM recipes
             WHERE group_id IN (
                 SELECT group_id FROM user_groups WHERE user_id = $1
             )
             ORDER BY name
             "#,
-            user_id
+            user_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -184,7 +184,7 @@ impl RecipeOps {
         let records = sqlx::query_as!(
             Recipe,
             r#"
-            SELECT recipe_id as id, name, comment, group_id, weighed_in
+            SELECT recipe_id as "id: RecipeId", name, comment, group_id as "group_id: GroupId", weighed_in
             FROM recipes
             ORDER BY recipe_id
             "#
@@ -270,7 +270,12 @@ impl RecipeOps {
         let records = sqlx::query_as!(
             RecipeIngredient,
             r#"
-            SELECT recipe_id, ingredient_id, amount, unit_id, name
+            SELECT
+                recipe_id as "recipe_id: RecipeId",
+                ingredient_id as "ingredient_id: IngredientId",
+                amount as "amount",
+                unit_id as "unit_id",
+                name
             FROM recipe_ingredients JOIN ingredients USING(ingredient_id)
             WHERE recipe_id = $1
             ORDER BY ingredient_id
@@ -292,7 +297,9 @@ impl RecipeOps {
                              fixed_duration, duration_per_kg)
             VALUES ($1, $2, $3, $4, $5, $6)
             RETURNING 
-                step_id as id, recipe_id, step_order as "order", 
+                step_id as id,
+                recipe_id,
+                step_order as "order",
                 step_name as name, step_description as description,
                 fixed_duration, duration_per_kg
             "#,
@@ -319,11 +326,13 @@ impl RecipeOps {
                 duration_per_kg = $6
             WHERE step_id = $1
             RETURNING 
-                step_id as id, recipe_id, step_order as "order",
+                step_id as id,
+                recipe_id,
+                step_order as "order",
                 step_name as name, step_description as description,
                 fixed_duration, duration_per_kg
             "#,
-            step.id,
+            step.id.get(),
             step.order,
             step.name,
             step.description,
@@ -340,14 +349,14 @@ impl RecipeOps {
         Ok(record)
     }
 
-    pub async fn delete_step(&self, recipe_id: RecipeId, step_id: i32) -> Result<()> {
+    pub async fn delete_step(&self, recipe_id: RecipeId, step_id: RecipeStepId) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM steps 
             WHERE recipe_id = $1 AND step_id = $2
             "#,
             recipe_id.get(),
-            step_id,
+            step_id.get(),
         )
         .execute(&*self.pool)
         .await?;
@@ -405,9 +414,9 @@ impl RecipeOps {
         let records = sqlx::query_as!(
             RecipeMetaIngredient,
             r#"
-            SELECT 
-                parent_id,
-                child_id,
+            SELECT
+                parent_id as "parent_id: RecipeId",
+                child_id as "child_id: RecipeId",
                 name,
                 weight
             FROM meta_recipes JOIN recipes ON(child_id = recipe_id)
@@ -492,13 +501,13 @@ impl RecipeOps {
         let records = sqlx::query_as!(
             ResolvedRecipe,
             r#"
-            SELECT 
-                r.recipe_id,
+            SELECT
+                r.recipe_id as "recipe_id: RecipeId",
                 r.name as recipe_name,
-                i.ingredient_id,
+                i.ingredient_id as "ingredient_id: IngredientId",
                 i.name as ingredient_name,
                 coalesce(rr.weight, 0) as "weight!",
-                sr.recipe_id as subrecipe_id,
+                sr.recipe_id as "subrecipe_id: Option<RecipeId>",
                 sr.name as subrecipe_name,
                 rr.acc as hierarchy_path
             FROM resolved_recipes rr
@@ -520,8 +529,8 @@ impl RecipeOps {
         sqlx::query_as!(
             RecipeStats,
             r#"
-            SELECT 
-                recipe_id as "recipe_id!",
+            SELECT
+                recipe_id as "recipe_id!: RecipeId",
                 COALESCE(weight, 0) as "weight!",
                 COALESCE(energy, 0) as "energy!"
             FROM recipe_stats
@@ -557,13 +566,13 @@ impl RecipeOps {
                 GROUP BY r.recipe_id, r.name, r.comment, r.weighed_in
             )
             SELECT
-                recipe_id as id,
+                recipe_id as "id: RecipeId",
                 name,
                 comment,
-                group_id,
+                group_id as "group_id: GroupId",
                 weighed_in
             FROM matching_recipes
-            ORDER BY 
+            ORDER BY
                 matching_ingredients::float / total_ingredients DESC,
                 name ASC
             LIMIT $2

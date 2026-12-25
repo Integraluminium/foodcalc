@@ -12,7 +12,7 @@ use foodlib_new::{
 use maud::{html, Markup};
 use serde::Deserialize;
 use sqlx::postgres::types::PgInterval;
-use foodlib_new::types::domain_id::{GroupId, IngredientId, RecipeId};
+use foodlib_new::types::domain_id::{GroupId, IngredientId, RecipeId, RecipeStepId};
 use crate::{
     frontend::{icons, move_group, MResponse},
     MyAppState,
@@ -96,7 +96,7 @@ impl From<UpdateSubrecipeHeader> for RecipeMetaIngredient {
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateRecipeStepHeader {
-    pub step_id: i32,
+    pub step_id: RecipeStepId,
     pub step_order: f64,
     pub step_name: String,
     pub step_description: String,
@@ -203,7 +203,7 @@ pub async fn handle_step_change(
 #[derive(Deserialize)]
 struct ReorderStepForm {
     recipe_id: RecipeId,
-    step_id: i32,
+    step_id: RecipeStepId,
     step_order: f64,
 }
 
@@ -259,7 +259,7 @@ pub async fn handle_subrecipe_delete(
 pub async fn handle_step_delete(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((recipe_id, step_id)): Path<(RecipeId, i32)>,
+    Path((recipe_id, step_id)): Path<(RecipeId, RecipeStepId)>,
 ) -> MResponse {
     ctx.assert_can_edit_recipe(recipe_id).await?;
     foodlib.recipes().delete_step(recipe_id, step_id).await?;
