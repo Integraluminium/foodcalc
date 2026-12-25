@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
-use foodlib_new::types::domain_id::{EventId, RecipeId};
+use foodlib_new::types::domain_id::{EventId, MealId, RecipeId};
 
 #[derive(Clone, Deserialize, Serialize)]
 struct MealStatus {
@@ -34,7 +34,7 @@ struct MealStatus {
     recipe: String,
     recipe_id: RecipeId,
     place: String,
-    meal_id: i32,
+    meal_id: MealId,
     event_id: EventId, // Added event_id for cache invalidation
     /// Canonical property names (e.g. "milch", "gluten"). `~spuren-X` prefixed entries
     /// indicate "may contain X" warnings; `~hinweis-X` entries are non-EU-14
@@ -82,7 +82,7 @@ impl From<foodlib_new::allergen::DietaryFlags> for DietaryStatus {
 
 #[derive(Clone, Deserialize, Serialize)]
 struct FullMealStatus {
-    meal_id: i32,
+    meal_id: MealId,
     status: MealStatus,
 }
 
@@ -161,7 +161,7 @@ struct EventQuery {
 // Modified AppState to include cache
 #[derive(Clone)]
 struct AppState {
-    meal_states: Arc<RwLock<HashMap<i32, MealStatus>>>,
+    meal_states: Arc<RwLock<HashMap<MealId, MealStatus>>>,
     feedback: Arc<RwLock<Vec<FeedbackStatus>>>,
     event_cache: Arc<RwLock<EventCache>>,
     food_lib: Arc<FoodLib>,
@@ -302,7 +302,7 @@ async fn fetch_allergens_for_meals(
 // Process meals with current state
 fn process_meals(
     meals: Vec<Meal>,
-    meal_states: &HashMap<i32, MealStatus>,
+    meal_states: &HashMap<MealId, MealStatus>,
     event_id: EventId,
     allergens: &HashMap<RecipeId, (Vec<String>, DietaryStatus)>,
 ) -> Vec<FullMealStatus> {
@@ -584,7 +584,7 @@ async fn get_status(
 // Modified update_status to also update the cache
 async fn update_status(
     State(state): State<AppState>,
-    Path(meal_id): Path<i32>,
+    Path(meal_id): Path<MealId>,
     Json(mut status): Json<MealStatus>,
 ) -> impl IntoResponse {
     let mut app_state = state.meal_states.write().await;

@@ -4,7 +4,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId, RecipeId, IngredientId, IngredientSourceId, StoreId, UserId, InventoryId};
+use crate::types::domain_id::{EventId, GroupId, RecipeId, IngredientId, IngredientSourceId, StoreId, UserId, InventoryId, ShoppingTourId, FoodPrepId};
 
 /// Operations for managing events and their associated data
 pub struct EventOps {
@@ -193,7 +193,7 @@ impl EventOps {
                     "#,
                     new_event.id.get(),
                     meal.recipe_id.get(),
-                    meal.place_id,
+                    meal.place_id.get(),
                     meal.start_time,
                     meal.end_time,
                     meal.energy,
@@ -405,7 +405,7 @@ impl EventOps {
                 store_id as "store_id: StoreId",
                 $4 as store_name
             "#,
-            tour.id,
+            tour.id.get(),
             tour.tour_date,
             tour.store_id.get(),
             tour.store_name,
@@ -421,8 +421,8 @@ impl EventOps {
     }
 
     /// Deletes a shopping tour
-    pub async fn delete_shopping_tour(&self, id: i32) -> Result<()> {
-        let result = sqlx::query!("DELETE FROM shopping_tours WHERE tour_id = $1", id)
+    pub async fn delete_shopping_tour(&self, id: ShoppingTourId) -> Result<()> {
+        let result = sqlx::query!("DELETE FROM shopping_tours WHERE tour_id = $1", id.get())
             .execute(&*self.pool)
             .await?;
 
@@ -455,7 +455,7 @@ impl EventOps {
     }
 
     /// Gets shopping tour by id
-    pub async fn get_shopping_tour(&self, tour_id: i32) -> Result<ShoppingTour> {
+    pub async fn get_shopping_tour(&self, tour_id: ShoppingTourId) -> Result<ShoppingTour> {
         let records = sqlx::query_as!(
             ShoppingTour,
             r#"
@@ -464,7 +464,7 @@ impl EventOps {
             WHERE tour_id = $1
             ORDER BY tour_date
             "#,
-            tour_id
+            tour_id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -480,7 +480,7 @@ impl EventOps {
     /// run a metro sync to refresh the cache.
     pub async fn resolve_metro_article_numbers(
         &self,
-        tour_id: i32,
+        tour_id: ShoppingTourId,
     ) -> Result<std::collections::HashMap<IngredientId, String>> {
         use crate::ops::metro_sync::METRO_STORE_ID;
 
@@ -494,7 +494,7 @@ impl EventOps {
               AND s.store_id = $2
               AND mc.article_number IS NOT NULL
             "#,
-            tour_id,
+            tour_id.get(),
             METRO_STORE_ID,
         )
         .fetch_all(&*self.pool)
@@ -520,7 +520,7 @@ impl EventOps {
     /// by category then name, matching the shopping-list ordering.
     pub async fn tour_shopping_list_with_usage(
         &self,
-        tour_id: i32,
+        tour_id: ShoppingTourId,
     ) -> Result<Vec<ShoppingListItemWithUsage>> {
         // One row per (ingredient, recipe). price_per_unit and category repeat
         // across an ingredient's recipe rows (they're ingredient-level); weight
@@ -542,7 +542,7 @@ impl EventOps {
             ORDER BY COALESCE(mc.category, ''), sti.ingredient,
                      SUM(sti.weight) DESC, sti.recipe
             "#,
-            tour_id,
+            tour_id.get(),
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -580,7 +580,7 @@ impl EventOps {
     }
 
     /// Gets the shopping list for a specific tour
-    pub async fn get_shopping_list(&self, tour_id: i32) -> Result<Vec<ShoppingListItem>> {
+    pub async fn get_shopping_list(&self, tour_id: ShoppingTourId) -> Result<Vec<ShoppingListItem>> {
         let records = sqlx::query_as!(
             ShoppingListItem,
             r#"
@@ -592,13 +592,13 @@ impl EventOps {
                 weight as "weight!",
                 energy as "energy!",
                 price,
-                tour_id,
+                tour_id as "tour_id: ShoppingTourId",
                 category
             FROM shopping_list
             WHERE tour_id = $1
             ORDER BY COALESCE(category, ''), ingredient
             "#,
-            tour_id
+            tour_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -614,12 +614,12 @@ impl EventOps {
             SELECT 
                 event_id as "event_id!",
                 event_name as "event_name!",
-                ingredient_id as "ingredient_id!",
+                ingredient_id as "ingredient_id!: IngredientId",
                 ingredient as "ingredient_name!",
                 weight as "weight!",
                 energy as "energy!",
                 price,
-                tour_id,
+                tour_id as "tour_id!: ShoppingTourId",
                 category
             FROM shopping_list
             WHERE event_id = $1
@@ -710,7 +710,7 @@ impl EventOps {
                 use_from,
                 use_until
             "#,
-            prep.id,
+            prep.id.get(),
             prep.recipe_id.get(),
             prep.prep_date,
             prep.use_from,
@@ -725,7 +725,7 @@ impl EventOps {
 
         Ok(record)
     }
-    pub async fn get_food_prep(&self, prep_id: i32) -> Result<FoodPrep> {
+    pub async fn get_food_prep(&self, prep_id: FoodPrepId) -> Result<FoodPrep> {
         let record = sqlx::query_as!(
             FoodPrep,
             r#"
@@ -739,7 +739,7 @@ impl EventOps {
             FROM food_prep
             WHERE prep_id = $1
             "#,
-            prep_id,
+            prep_id.get(),
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -809,8 +809,8 @@ impl EventOps {
     }
 
     /// Deletes a food preparation task
-    pub async fn delete_food_prep(&self, id: i32) -> Result<()> {
-        let result = sqlx::query!("DELETE FROM food_prep WHERE prep_id = $1", id)
+    pub async fn delete_food_prep(&self, id: FoodPrepId) -> Result<()> {
+        let result = sqlx::query!("DELETE FROM food_prep WHERE prep_id = $1", id.get())
             .execute(&*self.pool)
             .await?;
 

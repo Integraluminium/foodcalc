@@ -12,7 +12,7 @@ use foodlib_new::{
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-use foodlib_new::types::domain_id::{EventId, RecipeId};
+use foodlib_new::types::domain_id::{EventId, FoodPrepId, RecipeId};
 use crate::{
     frontend::{events_tab::event_detail_tab, html_error, icons, MResponse},
     FoodLib, MyAppState,
@@ -70,7 +70,7 @@ async fn create_inline(
 #[derive(Deserialize)]
 struct FoodPrepForm {
     event_id: EventId,
-    prep_id: Option<i32>,
+    prep_id: Option<FoodPrepId>,
     recipe_id: RecipeId,
     prep_date: String,
     use_from: Option<String>,
@@ -91,7 +91,7 @@ async fn add_food_prep(
 async fn edit_food_prep(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path((event_id, prep_id)): Path<(EventId, i32)>,
+    Path((event_id, prep_id)): Path<(EventId, FoodPrepId)>,
 ) -> Result<Markup, Markup> {
     ctx.assert_can_edit_event(event_id)
         .await
@@ -110,7 +110,7 @@ async fn edit_food_prep(
 async fn delete_food_prep(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, prep_id)): Path<(EventId, i32)>,
+    Path((event_id, prep_id)): Path<(EventId, FoodPrepId)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     ctx.assert_can_edit_food_prep(prep_id).await?;
@@ -121,7 +121,7 @@ async fn delete_food_prep(
 async fn delete_food_prep_dialog(
     state: State<MyAppState>,
     ctx: AuthCtx,
-    Path((event_id, prep_id)): Path<(EventId, i32)>,
+    Path((event_id, prep_id)): Path<(EventId, FoodPrepId)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     ctx.assert_can_edit_food_prep(prep_id).await?;

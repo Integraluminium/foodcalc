@@ -6,7 +6,7 @@ use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::{macros::time, OffsetDateTime};
-use crate::types::domain_id::{EventId, IngredientId, RecipeId};
+use crate::types::domain_id::{EventId, IngredientId, MealId, PlaceId, RecipeId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_get_event_meals(pool: PgPool) {
@@ -26,7 +26,7 @@ async fn test_get_event_meals(pool: PgPool) {
 async fn test_get_meal(pool: PgPool) {
     let ops = MealOps::new(Arc::new(pool));
 
-    let meal = ops.get_meal(1).await.unwrap();
+    let meal = ops.get_meal(MealId(1)).await.unwrap();
     assert_eq!(meal.event_id, EventId(1));
     assert_eq!(meal.recipe_id, RecipeId(1));
     assert_eq!(meal.name, "Simple Pasta");
@@ -50,9 +50,9 @@ async fn test_update_meal(pool: PgPool) {
     let end_time = start_time + time::Duration::minutes(30);
 
     ops.update_meal(
-        1,
+        MealId(1),
         RecipeId(2),
-        1,
+        PlaceId(1),
         start_time,
         end_time,
         BigDecimal::from(1800),
@@ -62,9 +62,9 @@ async fn test_update_meal(pool: PgPool) {
     .await
     .unwrap();
 
-    let updated_meal = ops.get_meal(1).await.unwrap();
+    let updated_meal = ops.get_meal(MealId(1)).await.unwrap();
     assert_eq!(updated_meal.recipe_id, RecipeId(2));
-    assert_eq!(updated_meal.place_id, 1);
+    assert_eq!(updated_meal.place_id, PlaceId(1));
     assert_eq!(updated_meal.energy, BigDecimal::from(1800));
     assert_eq!(updated_meal.servings, 6);
     assert_eq!(updated_meal.comment, Some("Updated meal".to_string()));
@@ -81,7 +81,7 @@ async fn test_add_meal(pool: PgPool) {
     ops.add_meal(NewMeal {
         event_id: EventId(2),
         recipe_id: RecipeId(3),
-        place_id: 1,
+        place_id: PlaceId(1),
         start_time,
         end_time,
         energy: BigDecimal::from(1500),
@@ -98,7 +98,7 @@ async fn test_add_meal(pool: PgPool) {
     let new_meal = &meals[0];
     assert_eq!(new_meal.event_id, EventId(2));
     assert_eq!(new_meal.recipe_id, RecipeId(3));
-    assert_eq!(new_meal.place_id, 1);
+    assert_eq!(new_meal.place_id, PlaceId(1));
     assert_eq!(new_meal.energy, BigDecimal::from(1500));
     assert_eq!(new_meal.servings, 8);
     assert_eq!(new_meal.comment, Some("New meal".to_string()));
@@ -108,9 +108,9 @@ async fn test_add_meal(pool: PgPool) {
 async fn test_remove_meal(pool: PgPool) {
     let ops = MealOps::new(Arc::new(pool));
 
-    ops.remove_meal(1).await.unwrap();
+    ops.remove_meal(MealId(1)).await.unwrap();
 
-    let err = ops.get_meal(1).await.unwrap_err();
+    let err = ops.get_meal(MealId(1)).await.unwrap_err();
     assert!(matches!(err, Error::NotFound { .. }));
 }
 
@@ -121,13 +121,13 @@ async fn test_remove_meal_by_reference(pool: PgPool) {
     ops.remove_meal_by_reference(
         1,
         RecipeId(1),
-        1,
+        PlaceId(1),
         time::macros::datetime!(2024-12-04 18:00).assume_utc(),
     )
     .await
     .unwrap();
 
-    let err = ops.get_meal(1).await.unwrap_err();
+    let err = ops.get_meal(MealId(1)).await.unwrap_err();
     assert!(matches!(err, Error::NotFound { .. }));
 }
 
@@ -135,7 +135,7 @@ async fn test_remove_meal_by_reference(pool: PgPool) {
 async fn test_get_meal_ingredients(pool: PgPool) {
     let ops = MealOps::new(Arc::new(pool));
 
-    let ingredients = ops.get_meal_ingredients(1).await.unwrap();
+    let ingredients = ops.get_meal_ingredients(MealId(1)).await.unwrap();
     assert_eq!(dbg!(&ingredients).len(), 4);
 
     assert!(ingredients
@@ -154,7 +154,7 @@ async fn test_update_event_meals(pool: PgPool) {
     let meals = vec![NewMeal {
         event_id: EventId(1),
         recipe_id: RecipeId(2),
-        place_id: 1,
+        place_id: PlaceId(1),
         start_time,
         end_time,
         energy: BigDecimal::from(3400),
@@ -169,7 +169,7 @@ async fn test_update_event_meals(pool: PgPool) {
 
     let updated_meal = &updated_meals[0];
     assert_eq!(updated_meal.recipe_id, RecipeId(2));
-    assert_eq!(updated_meal.place_id, 1);
+    assert_eq!(updated_meal.place_id, PlaceId(1));
     assert_eq!(updated_meal.weight, BigDecimal::new(102.into(), 2));
     assert_eq!(updated_meal.energy, BigDecimal::from(3400));
     let price = ops.get_meal_price(updated_meal.meal_id).await.unwrap();

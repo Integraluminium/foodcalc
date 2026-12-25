@@ -72,10 +72,10 @@ make_id!(StoreId: i32);
 make_id!(UnitId: i32);
 make_id!(InventoryId: i32);
 make_id!(PropertyId: i32);
-// make_id!(MealId: i32);
-// make_id!(PlaceId: i32);
-// make_id!(ShoppingTourId: i32);
-// make_id!(FoodPrepId: i32);
+make_id!(MealId: i32);
+make_id!(PlaceId: i32);
+make_id!(ShoppingTourId: i32);
+make_id!(FoodPrepId: i32);
 // make_id!(AuditId: i64);
 
 #[cfg(test)]
@@ -100,5 +100,23 @@ mod tests {
         assert_eq!(serde_json::to_string(&UserId(42)).unwrap(), "42");
         let back: UserId = serde_json::from_str("42").unwrap();
         assert_eq!(back, UserId(42));
+    }
+}
+
+/// Polymophic representation which allows for a conversion into general timelime Entity Id Item
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum TimelineEntityId {
+    Meal(MealId),
+    Tour(ShoppingTourId),
+    Prep(FoodPrepId),
+}
+
+impl fmt::Display for TimelineEntityId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Meal(id) => id.fmt(f),
+            Self::Tour(id) => id.fmt(f),
+            Self::Prep(id) => id.fmt(f),
+        }
     }
 }

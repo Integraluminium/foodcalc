@@ -89,7 +89,7 @@ async fn render_meal_prices(
     ctx.assert_can_edit_event(event_id).await?;
     let meals = foodlib.meals().get_event_meals(event_id).await?;
     let prices = foodlib.meals().get_event_meal_prices(event_id).await?;
-    let price_by_meal: HashMap<i32, f64> = prices
+    let price_by_meal: HashMap<MealId, f64> = prices
         .into_iter()
         .map(|(id, p)| (id, p.to_f64().unwrap_or_default()))
         .collect();
@@ -191,7 +191,7 @@ pub async fn delete_override(
 pub async fn delete_meal_dialog(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(EventId, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, MealId)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     let meal = foodlib.meals().get_meal(meal_id).await?;
@@ -503,7 +503,7 @@ pub async fn event_form(
     })
 }
 
-async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<i32>) -> MResponse {
+async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<MealId>) -> MResponse {
     let event_meal_ingredients = foodlib.meals().get_meal_ingredients(meal_id.0).await?;
     let meal = foodlib.meals().get_meal(meal_id.0).await?;
 
@@ -526,7 +526,7 @@ async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<i32>) -> MRespo
 
 use bigdecimal::BigDecimal;
 use std::collections::HashMap;
-use foodlib_new::types::domain_id::{EventId, GroupId, IngredientSourceId, StoreId};
+use foodlib_new::types::domain_id::{EventId, GroupId, IngredientSourceId, MealId, StoreId};
 
 async fn render_ingredients_without_tours(
     foodlib: FoodLib,

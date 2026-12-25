@@ -8,7 +8,7 @@ use crate::auth::AuthSession;
 use crate::entities::user::User;
 use crate::error::{Error, Result};
 use crate::FoodLib;
-use crate::types::domain_id::{EventId, GroupId, InventoryId, RecipeId};
+use crate::types::domain_id::{EventId, FoodPrepId, GroupId, InventoryId, MealId, RecipeId, ShoppingTourId};
 
 /// Authenticated user together with the IDs of every group they belong to.
 ///
@@ -97,7 +97,7 @@ impl AuthCtx {
 
     /// Meals, food preps, shopping tours and source overrides all belong to an
     /// event; permission follows the parent event.
-    pub async fn assert_can_edit_meal(&self, meal_id: i32) -> Result<()> {
+    pub async fn assert_can_edit_meal(&self, meal_id: MealId) -> Result<()> {
         let group_id = sqlx::query_scalar!(
             r#"
             SELECT e.group_id as "group_id: GroupId"
@@ -105,7 +105,7 @@ impl AuthCtx {
             JOIN events e ON e.event_id = m.event_id
             WHERE m.meal_id = $1
             "#,
-            meal_id
+            meal_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -116,7 +116,7 @@ impl AuthCtx {
         self.assert_group(group_id)
     }
 
-    pub async fn assert_can_edit_food_prep(&self, prep_id: i32) -> Result<()> {
+    pub async fn assert_can_edit_food_prep(&self, prep_id: FoodPrepId) -> Result<()> {
         let group_id = sqlx::query_scalar!(
             r#"
             SELECT e.group_id as "group_id: GroupId"
@@ -124,7 +124,7 @@ impl AuthCtx {
             JOIN events e ON e.event_id = fp.event_id
             WHERE fp.prep_id = $1
             "#,
-            prep_id
+            prep_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -135,7 +135,7 @@ impl AuthCtx {
         self.assert_group(group_id)
     }
 
-    pub async fn assert_can_edit_shopping_tour(&self, tour_id: i32) -> Result<()> {
+    pub async fn assert_can_edit_shopping_tour(&self, tour_id: ShoppingTourId) -> Result<()> {
         let group_id = sqlx::query_scalar!(
             r#"
             SELECT e.group_id as "group_id: GroupId"
@@ -143,7 +143,7 @@ impl AuthCtx {
             JOIN events e ON e.event_id = t.event_id
             WHERE t.tour_id = $1
             "#,
-            tour_id
+            tour_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?

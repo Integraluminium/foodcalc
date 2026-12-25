@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::collections::HashSet;
 use std::sync::Arc;
 use time::format_description;
-use crate::types::domain_id::{EventId, RecipeId};
+use crate::types::domain_id::{EventId, FoodPrepId, RecipeId};
 
 pub struct RecipeInfo {
     pub name: String,
@@ -451,10 +451,10 @@ impl ExportOps {
     async fn event_prep_weights(
         &self,
         event_id: EventId,
-    ) -> Result<std::collections::HashMap<i32, BigDecimal>> {
+    ) -> Result<std::collections::HashMap<FoodPrepId, BigDecimal>> {
         let rows = sqlx::query!(
             r#"
-            SELECT d.prep_id as "prep_id!", COALESCE(SUM(d.weight), 0) as "weight!"
+            SELECT d.prep_id as "prep_id!: FoodPrepId", COALESCE(SUM(d.weight), 0) as "weight!"
             FROM prep_ingredients_with_duplicates d
             JOIN food_prep fp ON fp.prep_id = d.prep_id
             WHERE fp.event_id = $1
@@ -473,10 +473,10 @@ impl ExportOps {
     async fn event_prep_allocations(
         &self,
         event_id: EventId,
-    ) -> Result<std::collections::HashMap<i32, Vec<(String, f64)>>> {
+    ) -> Result<std::collections::HashMap<FoodPrepId, Vec<(String, f64)>>> {
         let rows = sqlx::query!(
             r#"
-            SELECT pi.prep_id as "prep_id!", r.name as "recipe!",
+            SELECT pi.prep_id as "prep_id!: FoodPrepId", r.name as "recipe!",
                    sum(eibptr.weight) as "weight!"
             FROM prep_ingredients pi
             JOIN event_ingredients_before_prep_time_resolve eibptr
@@ -495,7 +495,7 @@ impl ExportOps {
         .await?;
 
         // Group by prep, then normalise each prep's rows to percentages.
-        let mut raw: std::collections::HashMap<i32, Vec<(String, f64)>> =
+        let mut raw: std::collections::HashMap<FoodPrepId, Vec<(String, f64)>> =
             std::collections::HashMap::new();
         for row in rows {
             raw.entry(row.prep_id)

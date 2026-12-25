@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
 use time::macros::datetime;
-use crate::types::domain_id::{EventId, GroupId, IngredientId, IngredientSourceId, StoreId};
+use crate::types::domain_id::{EventId, GroupId, IngredientId, IngredientSourceId, ShoppingTourId, StoreId};
 
 #[sqlx::test(fixtures("minimal", "complex_events"))]
 async fn test_shopping_list_with_source_overrides(pool: PgPool) {
@@ -58,7 +58,7 @@ async fn test_shopping_list_with_source_overrides(pool: PgPool) {
     println!("{:#?}", resolved);
 
     // Get shopping list for festival's first shopping tour
-    let items = ops.get_shopping_list(100).await.unwrap();
+    let items = ops.get_shopping_list(ShoppingTourId(100)).await.unwrap();
 
     println!("\nShopping list items via API:");
     for item in &items {
@@ -90,12 +90,12 @@ async fn test_prep_tasks_affect_shopping_lists(pool: PgPool) {
     // Shopping lists should reflect the prep dates rather than meal dates
 
     // Festival prep shopping (tour 100 on June 29)
-    let items = ops.get_shopping_list(100).await.unwrap();
-    let sauce_ingredients: Vec<_> = items.iter().filter(|i| i.tour_id == Some(100)).collect();
+    let items = ops.get_shopping_list(ShoppingTourId(100)).await.unwrap();
+    let sauce_ingredients: Vec<_> = items.iter().filter(|i| i.tour_id == Some(ShoppingTourId(100))).collect();
     assert!(!sauce_ingredients.is_empty());
 
     // Main festival shopping (tour 101 on July 1) should not include sauce ingredients
-    let items = ops.get_shopping_list(101).await.unwrap();
+    let items = ops.get_shopping_list(ShoppingTourId(101)).await.unwrap();
     let sauce_ingredients: Vec<_> = items
         .iter()
         .filter(|i| i.ingredient_id == IngredientId(2)) // tomatoes
@@ -120,7 +120,7 @@ async fn test_prep_applies_to_root_recipe_direct_ingredients(pool: PgPool) {
     const FLOUR: IngredientId = IngredientId(5);
 
     // Tour 101 (07-01, prep-window tour) must contain the coleslaw flour.
-    let early = ops.get_shopping_list(101).await.unwrap();
+    let early = ops.get_shopping_list(ShoppingTourId(101)).await.unwrap();
     let flour_early = early.iter().find(|i| i.ingredient_id == FLOUR);
     assert!(
         flour_early.is_some(),
@@ -134,7 +134,7 @@ async fn test_prep_applies_to_root_recipe_direct_ingredients(pool: PgPool) {
 
     // Tour 103 (07-03, the later store-1 tour aligned with the meal date) must
     // NOT contain it — that would be the buggy, serving-time-based assignment.
-    let late = ops.get_shopping_list(103).await.unwrap();
+    let late = ops.get_shopping_list(ShoppingTourId(103)).await.unwrap();
     assert!(
         late.iter().all(|i| i.ingredient_id != FLOUR),
         "coleslaw flour must not slip to tour 103 (meal date 07-04)"

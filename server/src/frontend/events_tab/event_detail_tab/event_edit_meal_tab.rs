@@ -12,7 +12,7 @@ use foodlib_new::auth_context::AuthCtx;
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-use foodlib_new::types::domain_id::{EventId, RecipeId};
+use foodlib_new::types::domain_id::{EventId, MealId, PlaceId, RecipeId};
 
 pub(crate) fn event_edit_meal_router() -> axum::Router<MyAppState> {
     axum::Router::new()
@@ -29,7 +29,7 @@ pub(crate) fn event_edit_meal_router() -> axum::Router<MyAppState> {
         )
 }
 
-async fn meal_price_cell(foodlib: FoodLib, ctx: AuthCtx, Path(meal_id): Path<i32>) -> MResponse {
+async fn meal_price_cell(foodlib: FoodLib, ctx: AuthCtx, Path(meal_id): Path<MealId>) -> MResponse {
     ctx.assert_can_edit_meal(meal_id).await?;
     let price = foodlib.meals().get_meal_price(meal_id).await?;
     Ok(html! { (price.round(2).to_string()) "€" })
@@ -38,7 +38,7 @@ async fn meal_price_cell(foodlib: FoodLib, ctx: AuthCtx, Path(meal_id): Path<i32
 async fn meal_price_per_serving_cell(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path(meal_id): Path<i32>,
+    Path(meal_id): Path<MealId>,
 ) -> MResponse {
     use bigdecimal::ToPrimitive;
     ctx.assert_can_edit_meal(meal_id).await?;
@@ -51,7 +51,7 @@ async fn meal_price_per_serving_cell(
 #[derive(Clone, PartialEq, Deserialize)]
 pub struct MealForm {
     pub recipe_id: RecipeId,
-    pub place_id: Option<i32>,
+    pub place_id: Option<PlaceId>,
     pub start_time: String,
     pub end_time: String,
     pub energy: BigDecimal,
@@ -61,7 +61,7 @@ pub struct MealForm {
 
 impl MealForm {
     /// Parses the `datetime-local` inputs and requires a place to be selected.
-    fn parse_schedule(&self) -> foodlib_new::Result<(OffsetDateTime, OffsetDateTime, i32)> {
+    fn parse_schedule(&self) -> foodlib_new::Result<(OffsetDateTime, OffsetDateTime, PlaceId)> {
         let parse = |s: &str| {
             OffsetDateTime::parse(
                 &format!("{s}:00-00:00"),
@@ -83,7 +83,7 @@ impl MealForm {
 pub async fn delete_meal(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(EventId, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, MealId)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     ctx.assert_can_edit_meal(meal_id).await?;
@@ -94,7 +94,7 @@ pub async fn delete_meal(
 pub async fn duplicate_meal(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(EventId, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, MealId)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     ctx.assert_can_edit_meal(meal_id).await?;
@@ -131,7 +131,7 @@ pub async fn update_meal(
     foodlib: FoodLib,
     ctx: AuthCtx,
     state: State<MyAppState>,
-    Path((event_id, meal_id)): Path<(EventId, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, MealId)>,
     Form(meal): Form<MealForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -165,7 +165,7 @@ pub struct MealPrefill {
 /// user picks one, so no real row is preselected by accident.
 struct MealDraft {
     recipe_id: Option<RecipeId>,
-    place_id: Option<i32>,
+    place_id: Option<PlaceId>,
     start_time: OffsetDateTime,
     end_time: OffsetDateTime,
     weight: BigDecimal,
@@ -230,7 +230,7 @@ async fn new_meal_form(
 async fn edit_meal_form(
     state: State<MyAppState>,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(EventId, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, MealId)>,
 ) -> Result<Markup, Markup> {
     ctx.assert_can_edit_event(event_id)
         .await
@@ -250,7 +250,7 @@ async fn edit_meal_form(
 async fn render_meal_form(
     state: &MyAppState,
     event_id: EventId,
-    meal_id: Option<i32>,
+    meal_id: Option<MealId>,
     meal: MealDraft,
 ) -> Result<Markup, Markup> {
     let mut recipes = state

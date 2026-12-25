@@ -6,7 +6,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, RecipeId};
+use crate::types::domain_id::{EventId, MealId, PlaceId, RecipeId};
 
 #[derive(Clone)]
 pub struct MealOps {
@@ -65,7 +65,7 @@ impl MealOps {
     /// Price is not included — it is event-source-specific and requires the
     /// expensive aggregate. Callers that need the price should fetch it separately
     /// via [`Self::get_meal_price`] (e.g. lazy-loaded over HTMX).
-    pub async fn get_meal(&self, meal_id: i32) -> Result<Meal> {
+    pub async fn get_meal(&self, meal_id: MealId) -> Result<Meal> {
         let meal = sqlx::query_as!(
             Meal,
             r#"
@@ -89,7 +89,7 @@ impl MealOps {
             LEFT JOIN recipe_stats ON event_meals.recipe_id = recipe_stats.recipe_id
             WHERE event_meals.meal_id = $1
             "#,
-            meal_id
+            meal_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?;
@@ -106,14 +106,14 @@ impl MealOps {
     /// meal. Calling this once per meal is **much** more expensive than calling
     /// [`Self::get_event_meal_prices`] once for the whole event, because the
     /// recursive view is re-evaluated per call.
-    pub async fn get_meal_price(&self, meal_id: i32) -> Result<BigDecimal> {
+    pub async fn get_meal_price(&self, meal_id: MealId) -> Result<BigDecimal> {
         let row = sqlx::query!(
             r#"
             SELECT COALESCE(sum(price), 0) as "price!"
             FROM event_ingredients
             WHERE meal_id = $1
             "#,
-            meal_id
+            meal_id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -127,10 +127,10 @@ impl MealOps {
     /// `event_ingredients`. The two views produce identical per-meal price sums
     /// (the prep-time-resolve join only shifts `buy_by`, not the cost) but the
     /// former avoids a ~2-3x recursive-view join cost on events with food preps.
-    pub async fn get_event_meal_prices(&self, event_id: EventId) -> Result<Vec<(i32, BigDecimal)>> {
+    pub async fn get_event_meal_prices(&self, event_id: EventId) -> Result<Vec<(MealId, BigDecimal)>> {
         let rows = sqlx::query!(
             r#"
-            SELECT em.meal_id as "meal_id!", COALESCE(sum(ei.price), 0) as "price!"
+            SELECT em.meal_id as "meal_id!:MealId", COALESCE(sum(ei.price), 0) as "price!"
             FROM event_meals em
             LEFT JOIN event_ingredients_before_prep_time_resolve ei ON ei.meal_id = em.meal_id
             WHERE em.event_id = $1
@@ -180,9 +180,9 @@ impl MealOps {
     #[allow(clippy::too_many_arguments)]
     pub async fn update_meal(
         &self,
-        meal_id: i32,
+        meal_id: MealId,
         recipe_id: RecipeId,
-        place_id: i32,
+        place_id: PlaceId,
         start_time: OffsetDateTime,
         end_time: OffsetDateTime,
         energy: BigDecimal,
@@ -203,13 +203,13 @@ impl MealOps {
                     meal_id = $8
             "#,
             recipe_id.get(),
-            place_id,
+            place_id.get(),
             start_time,
             end_time,
             energy,
             servings,
             comment,
-            meal_id
+            meal_id.get()
         )
         .execute(&*self.pool)
         .await?
@@ -234,7 +234,7 @@ impl MealOps {
             "#,
             meal.event_id.get(),
             meal.recipe_id.get(),
-            meal.place_id,
+            meal.place_id.get(),
             meal.start_time,
             meal.end_time,
             meal.energy,
@@ -252,16 +252,16 @@ impl MealOps {
     ///
     /// An event meal has no child tables of its own (ingredients are derived
     /// from the recipe), so this is a single-row copy. Returns the new meal_id.
-    pub async fn duplicate_meal(&self, meal_id: i32) -> Result<i32> {
+    pub async fn duplicate_meal(&self, meal_id: MealId) -> Result<MealId> {
         let row = sqlx::query!(
             r#"
                 INSERT INTO event_meals (event_id, recipe_id, place_id, start_time, end_time, energy_per_serving, servings, comment)
                 SELECT event_id, recipe_id, place_id, start_time, end_time, energy_per_serving, servings, comment
                 FROM event_meals
                 WHERE meal_id = $1
-                RETURNING meal_id
+                RETURNING meal_id as "meal_id: MealId"
             "#,
-            meal_id
+            meal_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?;
@@ -273,14 +273,14 @@ impl MealOps {
     }
 
     /// Remove a meal.
-    pub async fn remove_meal(&self, meal_id: i32) -> Result<()> {
+    pub async fn remove_meal(&self, meal_id: MealId) -> Result<()> {
         let count = sqlx::query!(
             r#"
                 DELETE FROM event_meals
                 WHERE
                     meal_id = $1
             "#,
-            meal_id
+            meal_id.get()
         )
         .execute(&*self.pool)
         .await?
@@ -301,7 +301,7 @@ impl MealOps {
         &self,
         event_id: i32,
         recipe_id: RecipeId,
-        place_id: i32,
+        place_id: PlaceId,
         start_time: OffsetDateTime,
     ) -> Result<()> {
         let count = sqlx::query!(
@@ -315,7 +315,7 @@ impl MealOps {
             "#,
             event_id,
             recipe_id.get(),
-            place_id,
+            place_id.get(),
             start_time,
         )
         .execute(&*self.pool)
@@ -333,7 +333,7 @@ impl MealOps {
     }
 
     /// Get all ingredients for a given meal.
-    pub async fn get_meal_ingredients(&self, meal_id: i32) -> Result<Vec<MealIngredient>> {
+    pub async fn get_meal_ingredients(&self, meal_id: MealId) -> Result<Vec<MealIngredient>> {
         let ingredients = sqlx::query_as!(
             MealIngredient,
             r#"
@@ -358,7 +358,7 @@ impl MealOps {
               AND meal_id = $1
             ORDER BY weight DESC
             "#,
-            meal_id
+            meal_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -391,7 +391,7 @@ impl MealOps {
                 "#,
                 meal.event_id.get(),
                 meal.recipe_id.get(),
-                meal.place_id,
+                meal.place_id.get(),
                 meal.comment,
                 meal.energy,
                 meal.servings,

@@ -1,15 +1,15 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, IngredientId, RecipeId};
+use crate::types::domain_id::{EventId, IngredientId, MealId, PlaceId, RecipeId};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Meal {
-    pub meal_id: i32,
+    pub meal_id: MealId,
     pub event_id: EventId,
     pub recipe_id: RecipeId,
     pub name: String,
-    pub place_id: i32,
+    pub place_id: PlaceId,
     pub place: String,
     pub start_time: OffsetDateTime,
     pub end_time: OffsetDateTime,
@@ -28,7 +28,7 @@ pub struct Meal {
 pub struct NewMeal {
     pub event_id: EventId,
     pub recipe_id: RecipeId,
-    pub place_id: i32,
+    pub place_id: PlaceId,
     pub start_time: OffsetDateTime,
     pub end_time: OffsetDateTime,
     pub energy: BigDecimal,
@@ -46,6 +46,6 @@ pub struct MealIngredient {
     pub energy: BigDecimal,
     pub price: BigDecimal,
     pub servings: i32,
-    pub meal_id: i32,
+    pub meal_id: MealId,
     pub subrecipe_hierarchy: Option<String>,
 }

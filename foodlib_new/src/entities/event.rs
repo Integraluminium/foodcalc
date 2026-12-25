@@ -1,12 +1,12 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId, IngredientId, IngredientSourceId, InventoryId, RecipeId, StoreId};
+use crate::types::domain_id::{EventId, FoodPrepId, GroupId, IngredientId, IngredientSourceId, InventoryId, PlaceId, RecipeId, ShoppingTourId, StoreId};
 
 /// A physical location/place where meals are served
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
-    pub id: i32,
+    pub id: PlaceId,
     pub name: String,
     pub comment: Option<String>,
 }
@@ -33,7 +33,7 @@ pub struct NewEvent {
 /// A scheduled shopping trip for an event
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ShoppingTour {
-    pub id: i32,
+    pub id: ShoppingTourId,
     pub event_id: EventId,
     pub tour_date: OffsetDateTime,
     pub store_id: StoreId,
@@ -51,7 +51,7 @@ pub struct NewShoppingTour {
 /// Food preparation task scheduled for an event
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FoodPrep {
-    pub id: i32,
+    pub id: FoodPrepId,
     pub event_id: EventId,
     pub recipe_id: RecipeId,
     pub prep_date: OffsetDateTime,
@@ -97,7 +97,7 @@ pub struct ShoppingListItem {
     pub weight: BigDecimal,
     pub energy: BigDecimal,
     pub price: Option<BigDecimal>,
-    pub tour_id: Option<i32>,
+    pub tour_id: Option<ShoppingTourId>,
     pub category: Option<String>,
 }
 
