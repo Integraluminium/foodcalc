@@ -18,9 +18,9 @@
 //! failure yields an empty shift list rather than breaking the timeline. Errors
 //! are logged, not propagated.
 
+use crate::types::domain_id::PlaceId;
 use serde::Deserialize;
 use time::{Date, Month, OffsetDateTime, UtcOffset, Weekday};
-use crate::types::domain_id::PlaceId;
 
 /// API version path segment for the Engelsystem REST API.
 const API_BASE: &str = "/api/v0-beta";

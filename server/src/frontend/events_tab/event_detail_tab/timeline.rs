@@ -23,16 +23,18 @@
 
 use std::collections::HashMap;
 
+use crate::{frontend::MResponse, FoodLib, MyAppState};
 use axum::{
     extract::{Form, Path},
     routing::{get, post},
 };
 use foodlib_new::auth_context::AuthCtx;
+use foodlib_new::types::domain_id::{
+    EventId, FoodPrepId, MealId, PlaceId, RecipeId, ShoppingTourId, TimelineEntityId,
+};
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, Date, Duration, OffsetDateTime, PrimitiveDateTime, Time};
-use foodlib_new::types::domain_id::{EventId, FoodPrepId, MealId, PlaceId, RecipeId, ShoppingTourId, TimelineEntityId};
-use crate::{frontend::MResponse, FoodLib, MyAppState};
 
 pub(crate) fn timeline_router() -> axum::Router<MyAppState> {
     axum::Router::new()

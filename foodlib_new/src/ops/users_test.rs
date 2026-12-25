@@ -1,9 +1,9 @@
 // users_test.rs
 
+use crate::types::domain_id::UserId;
 use crate::{entities::user::*, error::Error, ops::users::UserOps};
 use pretty_assertions::assert_eq;
 use time::OffsetDateTime;
-use crate::types::domain_id::UserId;
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_user(pool: sqlx::PgPool) {

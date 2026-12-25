@@ -1,7 +1,7 @@
+use crate::types::domain_id::{GroupId, IngredientId, InventoryId};
 use crate::{entities::inventory::*, error::Result};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, IngredientId, InventoryId};
 
 #[derive(Clone)]
 pub struct InventoryOps {
@@ -60,9 +60,12 @@ impl InventoryOps {
     }
 
     pub async fn delete(&self, id: InventoryId) -> Result<()> {
-        sqlx::query!(r#"DELETE FROM inventories WHERE inventory_id = $1"#, id.get())
-            .execute(&*self.pool)
-            .await?;
+        sqlx::query!(
+            r#"DELETE FROM inventories WHERE inventory_id = $1"#,
+            id.get()
+        )
+        .execute(&*self.pool)
+        .await?;
 
         Ok(())
     }
@@ -141,7 +144,11 @@ impl InventoryOps {
         Ok(row)
     }
 
-    pub async fn delete_item(&self, inventory_id: InventoryId, ingredient_id: IngredientId) -> Result<()> {
+    pub async fn delete_item(
+        &self,
+        inventory_id: InventoryId,
+        ingredient_id: IngredientId,
+    ) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM inventory_ingredients

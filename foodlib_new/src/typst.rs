@@ -2,12 +2,12 @@ use crate::entities::allergen::DietaryFlags;
 use crate::entities::property::Property;
 use crate::entities::recipe::{RecipeStep, SubRecipe};
 use crate::ops::export::{EventAllergenInfo, RecipeInfo, SubrecipeSection};
+use crate::types::domain_id::RecipeId;
 use bigdecimal::{BigDecimal, ToPrimitive};
 use sqlx::postgres::types::PgInterval;
 use typst::foundations::Bytes;
 use typst::text::Font;
 use typst_as_lib::TypstTemplate;
-use crate::types::domain_id::RecipeId;
 
 static TEMPLATE_FILE: &str = include_str!("../templates/recipe.typ");
 static DISH_LABEL_TEMPLATE: &str = include_str!("../templates/dish_label.typ");

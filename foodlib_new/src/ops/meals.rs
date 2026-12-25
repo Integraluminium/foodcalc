@@ -1,3 +1,4 @@
+use crate::types::domain_id::{EventId, MealId, PlaceId, RecipeId};
 use crate::{
     entities::meal::*,
     error::{Error, Result},
@@ -6,7 +7,6 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, MealId, PlaceId, RecipeId};
 
 #[derive(Clone)]
 pub struct MealOps {
@@ -127,7 +127,10 @@ impl MealOps {
     /// `event_ingredients`. The two views produce identical per-meal price sums
     /// (the prep-time-resolve join only shifts `buy_by`, not the cost) but the
     /// former avoids a ~2-3x recursive-view join cost on events with food preps.
-    pub async fn get_event_meal_prices(&self, event_id: EventId) -> Result<Vec<(MealId, BigDecimal)>> {
+    pub async fn get_event_meal_prices(
+        &self,
+        event_id: EventId,
+    ) -> Result<Vec<(MealId, BigDecimal)>> {
         let rows = sqlx::query!(
             r#"
             SELECT em.meal_id as "meal_id!:MealId", COALESCE(sum(ei.price), 0) as "price!"

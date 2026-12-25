@@ -1,7 +1,10 @@
+use crate::types::domain_id::{
+    EventId, FoodPrepId, GroupId, IngredientId, IngredientSourceId, InventoryId, PlaceId, RecipeId,
+    ShoppingTourId, StoreId,
+};
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, FoodPrepId, GroupId, IngredientId, IngredientSourceId, InventoryId, PlaceId, RecipeId, ShoppingTourId, StoreId};
 
 /// A physical location/place where meals are served
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

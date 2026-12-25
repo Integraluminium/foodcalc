@@ -1,9 +1,9 @@
 use crate::entities::recipe::{NewRecipe, NewRecipeStep, Recipe, RecipeIngredient, RecipeStep};
 use crate::error::{Error, Result};
 use crate::recipe::{RecipeMetaIngredient, RecipeStats, ResolvedRecipe};
+use crate::types::domain_id::{GroupId, IngredientId, RecipeId, RecipeStepId, UserId};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, RecipeId, UserId, IngredientId, RecipeStepId};
 
 /// Operations for managing recipes and their components (ingredients, steps, meta-recipes)
 ///
@@ -125,9 +125,12 @@ impl RecipeOps {
     pub async fn delete(&self, id: RecipeId) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
-        sqlx::query!(r#"DELETE FROM recipe_ingredients WHERE recipe_id = $1"#, id.get())
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query!(
+            r#"DELETE FROM recipe_ingredients WHERE recipe_id = $1"#,
+            id.get()
+        )
+        .execute(&mut *tx)
+        .await?;
 
         sqlx::query!(r#"DELETE FROM steps WHERE recipe_id = $1"#, id.get())
             .execute(&mut *tx)
@@ -244,7 +247,11 @@ impl RecipeOps {
         Ok(ingredient)
     }
 
-    pub async fn delete_ingredient(&self, recipe_id: RecipeId, ingredient_id: IngredientId) -> Result<()> {
+    pub async fn delete_ingredient(
+        &self,
+        recipe_id: RecipeId,
+        ingredient_id: IngredientId,
+    ) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM recipe_ingredients 
@@ -410,7 +417,10 @@ impl RecipeOps {
     ///
     /// # Errors
     /// - If database operation fails
-    pub async fn get_meta_ingredients(&self, recipe_id: RecipeId) -> Result<Vec<RecipeMetaIngredient>> {
+    pub async fn get_meta_ingredients(
+        &self,
+        recipe_id: RecipeId,
+    ) -> Result<Vec<RecipeMetaIngredient>> {
         let records = sqlx::query_as!(
             RecipeMetaIngredient,
             r#"
@@ -474,7 +484,11 @@ impl RecipeOps {
         Ok(meta)
     }
 
-    pub async fn delete_meta_ingredient(&self, parent_id: RecipeId, child_id: RecipeId) -> Result<()> {
+    pub async fn delete_meta_ingredient(
+        &self,
+        parent_id: RecipeId,
+        child_id: RecipeId,
+    ) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM meta_recipes 
@@ -605,9 +619,12 @@ impl RecipeOps {
         .execute(&mut *tx)
         .await?;
 
-        sqlx::query!("DELETE FROM meta_recipes WHERE parent_id = $1", recipe_id.get())
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query!(
+            "DELETE FROM meta_recipes WHERE parent_id = $1",
+            recipe_id.get()
+        )
+        .execute(&mut *tx)
+        .await?;
 
         // Insert new ingredients
         for ingredient in regular_ingredients {
@@ -644,7 +661,11 @@ impl RecipeOps {
         Ok(())
     }
 
-    pub async fn update_recipe_steps(&self, recipe_id: RecipeId, steps: Vec<RecipeStep>) -> Result<()> {
+    pub async fn update_recipe_steps(
+        &self,
+        recipe_id: RecipeId,
+        steps: Vec<RecipeStep>,
+    ) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
         // Delete existing steps

@@ -1,12 +1,12 @@
 // meals_test.rs
 
+use crate::types::domain_id::{EventId, IngredientId, MealId, PlaceId, RecipeId};
 use crate::{entities::meal::*, error::Error, ops::meals::MealOps};
 use bigdecimal::BigDecimal;
 use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::{macros::time, OffsetDateTime};
-use crate::types::domain_id::{EventId, IngredientId, MealId, PlaceId, RecipeId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_get_event_meals(pool: PgPool) {
@@ -162,7 +162,9 @@ async fn test_update_event_meals(pool: PgPool) {
         comment: Some("Updated meal".to_string()),
     }];
 
-    ops.update_event_meals(EventId(1), meals.into_iter()).await.unwrap();
+    ops.update_event_meals(EventId(1), meals.into_iter())
+        .await
+        .unwrap();
 
     let updated_meals = ops.get_event_meals(EventId(1)).await.unwrap();
     assert_eq!(updated_meals.len(), 1);

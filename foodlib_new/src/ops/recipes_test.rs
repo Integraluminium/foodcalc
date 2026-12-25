@@ -1,12 +1,12 @@
 use crate::entities::recipe::*;
 use crate::ops::recipes::*;
+use crate::types::domain_id::{GroupId, IngredientId, RecipeId, UnitId};
 use bigdecimal::BigDecimal;
 use core::time;
 use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, IngredientId, RecipeId, UnitId};
 
 async fn create_test_recipe(ops: &RecipeOps) -> Recipe {
     ops.create(NewRecipe {
@@ -256,16 +256,16 @@ async fn test_update_recipe_entries(pool: PgPool) {
     let regular_ingredients = vec![
         RecipeIngredient {
             recipe_id: RecipeId(1),
-            ingredient_id: IngredientId(1),              // Pasta
-            amount: BigDecimal::from(400), // 400g
-            unit_id: UnitId(1),                    // grams
+            ingredient_id: IngredientId(1), // Pasta
+            amount: BigDecimal::from(400),  // 400g
+            unit_id: UnitId(1),             // grams
             name: None,
         },
         RecipeIngredient {
             recipe_id: RecipeId(1),
-            ingredient_id: IngredientId(4),             // Olive Oil
-            amount: BigDecimal::from(30), // 30mL
-            unit_id: UnitId(3),                   // milliliters
+            ingredient_id: IngredientId(4), // Olive Oil
+            amount: BigDecimal::from(30),   // 30mL
+            unit_id: UnitId(3),             // milliliters
             name: None,
         },
     ];

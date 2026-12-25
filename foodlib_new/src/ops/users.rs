@@ -126,9 +126,9 @@ impl UserOps {
                 });
             }
         }
-        sqlx::query!(r#"DELETE FROM user_groups WHERE user_id = $1"#,id.get())
-        .execute(&mut *tx)
-        .await?;
+        sqlx::query!(r#"DELETE FROM user_groups WHERE user_id = $1"#, id.get())
+            .execute(&mut *tx)
+            .await?;
 
         if let Some(group_id) = personal_group_id {
             sqlx::query!(r#"DELETE FROM groups WHERE id = $1"#, group_id)

@@ -525,8 +525,10 @@ async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<MealId>) -> MRe
 }
 
 use bigdecimal::BigDecimal;
+use foodlib_new::types::domain_id::{
+    EventId, FoodPrepId, GroupId, IngredientSourceId, MealId, StoreId,
+};
 use std::collections::HashMap;
-use foodlib_new::types::domain_id::{EventId, FoodPrepId, GroupId, IngredientSourceId, MealId, StoreId};
 
 async fn render_ingredients_without_tours(
     foodlib: FoodLib,
@@ -791,23 +793,24 @@ fn format_event_source_override(
     source_override: Option<&SourceOverrideView>,
     stores: &[foodlib_new::store::Store],
 ) -> Markup {
-    let option = |store: &foodlib_new::store::Store, source_store: Option<StoreId>| match Some(store.id)
-        == source_store
-    {
-        false => html! {
-            option
-                label=(store.name)
-                value=(store.id) {
-                (store.name)
-            }
-        },
-        true => html! {
-            option
-                label=(store.name)
-                value=(store.id)
-                selected {(store.name)}
-        },
-    };
+    let option =
+        |store: &foodlib_new::store::Store, source_store: Option<StoreId>| match Some(store.id)
+            == source_store
+        {
+            false => html! {
+                option
+                    label=(store.name)
+                    value=(store.id) {
+                    (store.name)
+                }
+            },
+            true => html! {
+                option
+                    label=(store.name)
+                    value=(store.id)
+                    selected {(store.name)}
+            },
+        };
 
     let is_new = source_override.is_none();
     let post_url = match source_override {

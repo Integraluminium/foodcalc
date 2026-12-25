@@ -2,8 +2,8 @@
 
 use pretty_assertions::assert_eq;
 
-use crate::{entities::store::*, error::Error, ops::stores::StoreOps};
 use crate::types::domain_id::StoreId;
+use crate::{entities::store::*, error::Error, ops::stores::StoreOps};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_store(pool: sqlx::PgPool) {

@@ -1,7 +1,7 @@
+use crate::types::domain_id::{EventId, IngredientId, MealId, PlaceId, RecipeId};
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, IngredientId, MealId, PlaceId, RecipeId};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Meal {

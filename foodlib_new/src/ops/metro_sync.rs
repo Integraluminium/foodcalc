@@ -13,9 +13,9 @@ use sqlx::PgPool;
 use crate::error::{Error, Result};
 use crate::ops::allergens::AllergenOps;
 
+use crate::types::domain_id::{IngredientId, IngredientSourceId, StoreId};
 use metro_scrape::article::{Article, Bundle};
 use metro_scrape::request::fetch_articles_from_urls;
-use crate::types::domain_id::{IngredientId, IngredientSourceId, StoreId};
 
 /// Metro is `store_id = 0` per legacy `foodlib::ingredients::METRO`.
 pub const METRO_STORE_ID: StoreId = StoreId(0);
@@ -215,7 +215,8 @@ impl MetroSyncOps {
     /// non-Metro ingredients (e.g. items purchased only at Edna or IKEA) are
     /// preserved.
     async fn wipe_metro_ingredient_properties(&self, sources: &[MetroSource]) -> Result<usize> {
-        let unwrapped_ingredient_ids: Vec<i32> = sources.iter().map(|s| s.ingredient_id.get()).collect();
+        let unwrapped_ingredient_ids: Vec<i32> =
+            sources.iter().map(|s| s.ingredient_id.get()).collect();
         let rec = sqlx::query!(
             r#"DELETE FROM ingredient_properties WHERE ingredient_id = ANY($1)"#,
             &unwrapped_ingredient_ids,
@@ -225,7 +226,10 @@ impl MetroSyncOps {
         Ok(rec.rows_affected() as usize)
     }
 
-    async fn load_metro_sources(&self, ingredient_id: Option<IngredientId>) -> Result<Vec<MetroSource>> {
+    async fn load_metro_sources(
+        &self,
+        ingredient_id: Option<IngredientId>,
+    ) -> Result<Vec<MetroSource>> {
         let rows: Vec<MetroSource> = match ingredient_id {
             Some(id) => sqlx::query!(
                 r#"
@@ -278,7 +282,11 @@ impl MetroSyncOps {
         Ok(rows.into_iter().filter(|s| !s.url.is_empty()).collect())
     }
 
-    async fn apply_allergens(&self, ingredient_id: IngredientId, article: &Article) -> Result<usize> {
+    async fn apply_allergens(
+        &self,
+        ingredient_id: IngredientId,
+        article: &Article,
+    ) -> Result<usize> {
         let classified = AllergenOps::classify_article(article);
         if classified.is_empty() {
             return Ok(0);

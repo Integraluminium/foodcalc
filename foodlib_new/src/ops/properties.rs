@@ -3,11 +3,11 @@
 use sqlx::PgPool;
 use std::sync::Arc;
 
+use crate::types::domain_id::{IngredientId, PropertyId, RecipeId};
 use crate::{
     entities::property::*,
     error::{Error, Result},
 };
-use crate::types::domain_id::{IngredientId, PropertyId, RecipeId};
 
 #[derive(Clone)]
 pub struct PropertyOps {
@@ -130,7 +130,11 @@ impl PropertyOps {
     }
 
     // Property assignment operations
-    pub async fn assign_to_ingredient(&self, ingredient_id: IngredientId, property_id: PropertyId) -> Result<()> {
+    pub async fn assign_to_ingredient(
+        &self,
+        ingredient_id: IngredientId,
+        property_id: PropertyId,
+    ) -> Result<()> {
         sqlx::query!(
             r#"
             INSERT INTO ingredient_properties (ingredient_id, property_id)
@@ -146,7 +150,11 @@ impl PropertyOps {
         Ok(())
     }
 
-    pub async fn remove_from_ingredient(&self, ingredient_id: IngredientId, property_id: PropertyId) -> Result<()> {
+    pub async fn remove_from_ingredient(
+        &self,
+        ingredient_id: IngredientId,
+        property_id: PropertyId,
+    ) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM ingredient_properties 
@@ -253,7 +261,10 @@ impl PropertyOps {
 
         let default_property = PropertyId(0);
         for name in derived {
-            properties.push(Property { id: default_property, name });
+            properties.push(Property {
+                id: default_property,
+                name,
+            });
         }
         properties.sort_by(|a, b| a.name.cmp(&b.name));
 

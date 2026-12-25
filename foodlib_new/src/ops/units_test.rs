@@ -4,8 +4,8 @@ use bigdecimal::BigDecimal;
 use pretty_assertions::assert_eq;
 use std::str::FromStr;
 
-use crate::{entities::unit::*, error::Error, ops::units::UnitOps};
 use crate::types::domain_id::UnitId;
+use crate::{entities::unit::*, error::Error, ops::units::UnitOps};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_unit(pool: sqlx::PgPool) {
@@ -182,8 +182,8 @@ async fn test_conversion_calculations(pool: sqlx::PgPool) {
     let result = ops
         .convert_unit(
             BigDecimal::from(1000), // 1000g
-            UnitId(1),                      // from g
-            UnitId(0),                      // to kg
+            UnitId(1),              // from g
+            UnitId(0),              // to kg
         )
         .await
         .unwrap();
@@ -194,8 +194,8 @@ async fn test_conversion_calculations(pool: sqlx::PgPool) {
     let result = ops
         .convert_unit(
             BigDecimal::from(1000), // 1000g
-            UnitId(1),                      // from g
-            UnitId(2),                      // to L
+            UnitId(1),              // from g
+            UnitId(2),              // to L
         )
         .await
         .unwrap();

@@ -2,8 +2,10 @@ use bigdecimal::BigDecimal;
 use pretty_assertions::assert_eq;
 use std::str::FromStr;
 
+use crate::types::domain_id::{
+    GroupId, IngredientId, IngredientSourceId, PropertyId, StoreId, UnitId,
+};
 use crate::{entities::ingredient::*, error::Error, ops::ingredients::IngredientOps};
-use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, StoreId, UnitId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_ingredient(pool: sqlx::PgPool) {
@@ -206,7 +208,11 @@ async fn test_ingredient_categories(pool: sqlx::PgPool) {
     assert_eq!(created, category);
 
     // Test getting category
-    let fetched = ops.get_category(IngredientSourceId(1)).await.unwrap().unwrap();
+    let fetched = ops
+        .get_category(IngredientSourceId(1))
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(fetched, category);
 
     // Test updating existing category
@@ -236,7 +242,9 @@ async fn test_ingredient_properties(pool: sqlx::PgPool) {
     assert!(properties.contains(&property));
 
     // Test deleting property
-    ops.delete_property(IngredientId(1), PropertyId(1)).await.unwrap();
+    ops.delete_property(IngredientId(1), PropertyId(1))
+        .await
+        .unwrap();
     let properties = ops.get_properties(IngredientId(1)).await.unwrap();
     assert!(!properties.contains(&property));
 }

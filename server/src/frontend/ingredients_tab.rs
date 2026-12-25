@@ -7,8 +7,10 @@ use bigdecimal::BigDecimal;
 use foodlib_new::auth::AuthBackend;
 use foodlib_new::auth_context::AuthCtx;
 use foodlib_new::ingredient::IngredientWithSource;
-use foodlib_new::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, StoreId};
 use foodlib_new::ops::units::KILOGRAM_UNIT_ID;
+use foodlib_new::types::domain_id::{
+    GroupId, IngredientId, IngredientSourceId, PropertyId, StoreId,
+};
 use foodlib_new::user::User;
 use foodlib_new::{
     error::Error,
@@ -472,7 +474,11 @@ async fn sources_table(foodlib: FoodLib, user: Option<User>, id: Path<Ingredient
     })
 }
 
-async fn properties_dialog(foodlib: FoodLib, user: Option<User>, id: Path<IngredientId>) -> MResponse {
+async fn properties_dialog(
+    foodlib: FoodLib,
+    user: Option<User>,
+    id: Path<IngredientId>,
+) -> MResponse {
     let props = foodlib.properties().get_ingredient_properties(id.0).await?;
     let ingredient = foodlib.ingredients().get(id.0).await?;
 

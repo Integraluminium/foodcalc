@@ -1,6 +1,6 @@
+use crate::types::domain_id::{GroupId, UserId};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{GroupId, UserId};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct User {

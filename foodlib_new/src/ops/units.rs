@@ -2,11 +2,11 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 
+use crate::types::domain_id::UnitId;
 use crate::{
     entities::unit::*,
     error::{Error, Result},
 };
-use crate::types::domain_id::UnitId;
 
 /// Kilograms (`unit_id = 0`). Ingredient source package sizes are entered in kg.
 pub const KILOGRAM_UNIT_ID: UnitId = UnitId(0);
@@ -88,9 +88,12 @@ impl UnitOps {
             .await?;
 
         // Delete from ingredient_sources
-        sqlx::query!(r#"DELETE FROM ingredient_sources WHERE unit_id = $1"#, id.get())
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query!(
+            r#"DELETE FROM ingredient_sources WHERE unit_id = $1"#,
+            id.get()
+        )
+        .execute(&mut *tx)
+        .await?;
 
         // Finally delete the unit
         sqlx::query!(r#"DELETE FROM units WHERE unit_id = $1"#, id.get())
@@ -171,7 +174,11 @@ impl UnitOps {
         Ok(())
     }
 
-    pub async fn get_conversion(&self, from_unit: UnitId, to_unit: UnitId) -> Result<Option<BigDecimal>> {
+    pub async fn get_conversion(
+        &self,
+        from_unit: UnitId,
+        to_unit: UnitId,
+    ) -> Result<Option<BigDecimal>> {
         let row = sqlx::query!(
             r#"
             SELECT to_amount / from_amount as "conversion_factor!"

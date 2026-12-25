@@ -1,9 +1,9 @@
 // foodlib_new/src/ops/ingredients.rs
 
+use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, UnitId};
 use crate::{entities::ingredient::*, error::Result, recipe::Recipe, Error};
 use sqlx::PgPool;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, UnitId};
 
 /// Water (`ingredient_id = 4` in production). Comes from the tap, so it never
 /// needs a shopping tour.
@@ -169,9 +169,12 @@ impl IngredientOps {
         .await?;
 
         // Finally delete the ingredient
-        sqlx::query!(r#"DELETE FROM ingredients WHERE ingredient_id = $1"#, id.get())
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query!(
+            r#"DELETE FROM ingredients WHERE ingredient_id = $1"#,
+            id.get()
+        )
+        .execute(&mut *tx)
+        .await?;
 
         tx.commit().await?;
         Ok(())
@@ -461,7 +464,11 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn delete_property(&self, ingredient_id: IngredientId, property_id: PropertyId) -> Result<()> {
+    pub async fn delete_property(
+        &self,
+        ingredient_id: IngredientId,
+        property_id: PropertyId,
+    ) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM ingredient_properties 
@@ -476,7 +483,10 @@ impl IngredientOps {
         Ok(())
     }
 
-    pub async fn get_properties(&self, ingredient_id: IngredientId) -> Result<Vec<IngredientProperty>> {
+    pub async fn get_properties(
+        &self,
+        ingredient_id: IngredientId,
+    ) -> Result<Vec<IngredientProperty>> {
         let rows = sqlx::query_as!(
             IngredientProperty,
             r#"
@@ -512,7 +522,10 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn get_category(&self, source_id: IngredientSourceId) -> Result<Option<IngredientCategory>> {
+    pub async fn get_category(
+        &self,
+        source_id: IngredientSourceId,
+    ) -> Result<Option<IngredientCategory>> {
         let row = sqlx::query_as!(
             IngredientCategory,
             r#"
@@ -528,7 +541,10 @@ impl IngredientOps {
         Ok(row)
     }
 
-    pub async fn list_sources(&self, ingredient_id: Option<IngredientId>) -> Result<Vec<IngredientSource>> {
+    pub async fn list_sources(
+        &self,
+        ingredient_id: Option<IngredientId>,
+    ) -> Result<Vec<IngredientSource>> {
         let rows = match ingredient_id {
             Some(id) => sqlx::query_as!(
                 IngredientSource,

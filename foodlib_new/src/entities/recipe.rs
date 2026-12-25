@@ -1,7 +1,7 @@
+use crate::types::domain_id::{GroupId, IngredientId, RecipeId, RecipeStepId, UnitId};
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::types::PgInterval;
-use crate::types::domain_id::{GroupId, IngredientId, RecipeId, RecipeStepId, UnitId};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Recipe {

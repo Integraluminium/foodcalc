@@ -7,8 +7,10 @@ use std::sync::Arc;
 use crate::auth::AuthSession;
 use crate::entities::user::User;
 use crate::error::{Error, Result};
+use crate::types::domain_id::{
+    EventId, FoodPrepId, GroupId, IngredientId, InventoryId, MealId, RecipeId, ShoppingTourId,
+};
 use crate::FoodLib;
-use crate::types::domain_id::{EventId, FoodPrepId, GroupId, IngredientId, InventoryId, MealId, RecipeId, ShoppingTourId};
 
 /// Authenticated user together with the IDs of every group they belong to.
 ///

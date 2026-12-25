@@ -1,6 +1,6 @@
+use crate::types::domain_id::UnitId;
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
-use crate::types::domain_id::UnitId;
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Unit {

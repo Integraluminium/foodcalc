@@ -1,6 +1,6 @@
+use crate::types::domain_id::{GroupId, IngredientId, InventoryId};
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
-use crate::types::domain_id::{GroupId, IngredientId, InventoryId};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Inventory {

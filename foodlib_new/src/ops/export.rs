@@ -2,12 +2,12 @@ use crate::entities::allergen::DietaryFlags;
 use crate::entities::property::Property;
 use crate::entities::recipe::{RecipeStep, SubRecipe};
 use crate::error::{Error, Result};
+use crate::types::domain_id::{EventId, FoodPrepId, MealId, RecipeId};
 use bigdecimal::{BigDecimal, ToPrimitive};
 use sqlx::PgPool;
 use std::collections::HashSet;
 use std::sync::Arc;
 use time::format_description;
-use crate::types::domain_id::{EventId, FoodPrepId, MealId, RecipeId};
 
 pub struct RecipeInfo {
     pub name: String,
@@ -148,7 +148,8 @@ impl ExportOps {
 
     pub async fn fetch_food_prep_recipe(&self, prep_id: FoodPrepId) -> Result<RecipeInfo> {
         let prep = sqlx::query_as!(
-            crate::entities::event::FoodPrep, r#"
+            crate::entities::event::FoodPrep,
+            r#"
                 SELECT
                     prep_id as id,
                     event_id as "event_id: EventId",

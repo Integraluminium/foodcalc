@@ -22,8 +22,8 @@ use crate::entities::allergen::*;
 use crate::entities::property::Property;
 use crate::error::Result;
 
-use metro_scrape::article::{Article, Feature, FeatureMetaInfo};
 use crate::types::domain_id::IngredientId;
+use metro_scrape::article::{Article, Feature, FeatureMetaInfo};
 
 #[derive(Clone)]
 pub struct AllergenOps {
@@ -586,8 +586,8 @@ pub fn compact_allergen_set(names: &[String]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::types::domain_id::PropertyId;
     use super::*;
+    use crate::types::domain_id::PropertyId;
 
     fn p(name: &str) -> Property {
         Property {

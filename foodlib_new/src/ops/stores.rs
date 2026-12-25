@@ -3,8 +3,8 @@
 use sqlx::PgPool;
 use std::sync::Arc;
 
-use crate::{entities::store::*, error::Result};
 use crate::types::domain_id::StoreId;
+use crate::{entities::store::*, error::Result};
 
 #[derive(Clone)]
 pub struct StoreOps {

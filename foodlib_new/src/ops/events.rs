@@ -1,10 +1,13 @@
 use crate::entities::event::*;
 use crate::error::{Error, Result};
+use crate::types::domain_id::{
+    EventId, FoodPrepId, GroupId, IngredientId, IngredientSourceId, InventoryId, RecipeId,
+    ShoppingTourId, StoreId, UserId,
+};
 use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId, RecipeId, IngredientId, IngredientSourceId, StoreId, UserId, InventoryId, ShoppingTourId, FoodPrepId};
 
 /// Operations for managing events and their associated data
 pub struct EventOps {
@@ -108,9 +111,12 @@ impl EventOps {
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query!("DELETE FROM event_source_overrides WHERE event_id = $1", id.get())
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query!(
+            "DELETE FROM event_source_overrides WHERE event_id = $1",
+            id.get()
+        )
+        .execute(&mut *tx)
+        .await?;
 
         sqlx::query!("DELETE FROM shopping_tours WHERE event_id = $1", id.get())
             .execute(&mut *tx)
@@ -120,9 +126,12 @@ impl EventOps {
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query!("DELETE FROM event_inventories WHERE event_id = $1", id.get())
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query!(
+            "DELETE FROM event_inventories WHERE event_id = $1",
+            id.get()
+        )
+        .execute(&mut *tx)
+        .await?;
 
         // Finally delete the event
         let result = sqlx::query!("DELETE FROM events WHERE event_id = $1", id.get())
@@ -580,7 +589,10 @@ impl EventOps {
     }
 
     /// Gets the shopping list for a specific tour
-    pub async fn get_shopping_list(&self, tour_id: ShoppingTourId) -> Result<Vec<ShoppingListItem>> {
+    pub async fn get_shopping_list(
+        &self,
+        tour_id: ShoppingTourId,
+    ) -> Result<Vec<ShoppingListItem>> {
         let records = sqlx::query_as!(
             ShoppingListItem,
             r#"
@@ -607,7 +619,10 @@ impl EventOps {
     }
 
     /// Gets all shopping list items for an event
-    pub async fn get_event_shopping_list(&self, event_id: EventId) -> Result<Vec<ShoppingListItem>> {
+    pub async fn get_event_shopping_list(
+        &self,
+        event_id: EventId,
+    ) -> Result<Vec<ShoppingListItem>> {
         let records = sqlx::query_as!(
             ShoppingListItem,
             r#"
@@ -663,7 +678,7 @@ impl EventOps {
 
     /// Adds a food preparation task
     pub async fn add_food_prep(&self, prep: NewFoodPrep) -> Result<FoodPrep> {
-        let record =    sqlx::query_as!(
+        let record = sqlx::query_as!(
             FoodPrep,
             r#"
             INSERT INTO food_prep (
@@ -873,7 +888,11 @@ impl EventOps {
     }
 
     /// Removes a source override
-    pub async fn delete_source_override(&self, event_id: EventId, source_id: IngredientSourceId) -> Result<()> {
+    pub async fn delete_source_override(
+        &self,
+        event_id: EventId,
+        source_id: IngredientSourceId,
+    ) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM event_source_overrides 
@@ -923,7 +942,11 @@ impl EventOps {
     }
 
     /// Associates an inventory with an event
-    pub async fn add_inventory(&self, event_id: EventId, inventory_id: InventoryId) -> Result<EventInventory> {
+    pub async fn add_inventory(
+        &self,
+        event_id: EventId,
+        inventory_id: InventoryId,
+    ) -> Result<EventInventory> {
         let record = sqlx::query_as!(
             EventInventory,
             r#"
@@ -943,7 +966,11 @@ impl EventOps {
     }
 
     /// Removes an inventory association from an event
-    pub async fn remove_inventory(&self, event_id: EventId, inventory_id: InventoryId) -> Result<()> {
+    pub async fn remove_inventory(
+        &self,
+        event_id: EventId,
+        inventory_id: InventoryId,
+    ) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM event_inventories 
