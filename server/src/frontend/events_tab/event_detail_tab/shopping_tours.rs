@@ -13,7 +13,7 @@ use maud::{html, Markup};
 use num::{ToPrimitive, Zero};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-
+use foodlib_new::types::domain_id::EventId;
 use crate::{
     frontend::{events_tab::event_detail_tab, IResponse, MResponse},
     FoodLib, MyAppState,
@@ -38,7 +38,7 @@ pub(crate) fn shopping_tour_router() -> axum::Router<MyAppState> {
 
 #[derive(Deserialize)]
 struct TourForm {
-    event_id: i32,
+    event_id: EventId,
     tour_id: Option<i32>,
     store_id: i32,
     date: String,
@@ -53,7 +53,7 @@ struct ToggleForm {
 async fn add_shopping_tour(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     shopping_tour_form(&state, event_id, None).await
@@ -62,7 +62,7 @@ async fn add_shopping_tour(
 async fn edit_shopping_tour(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path((event_id, tour_id)): Path<(i32, i32)>,
+    Path((event_id, tour_id)): Path<(EventId, i32)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     ctx.assert_can_edit_shopping_tour(tour_id).await?;
@@ -78,7 +78,7 @@ struct InlineTourForm {
 async fn create_inline(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
     Form(form): Form<InlineTourForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -126,7 +126,7 @@ async fn delete_shopping_tour(
 /// shows its inventories and shopping list.
 async fn shopping_tour_form(
     state: &MyAppState,
-    event_id: i32,
+    event_id: EventId,
     tour: Option<ShoppingTour>,
 ) -> MResponse {
     let stores = state.stores().list().await?;
@@ -587,7 +587,7 @@ fn calculate_subtraction(available: &BigDecimal, remaining: &BigDecimal) -> BigD
 async fn toggle_inventory(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path((event_id, inventory_id)): Path<(i32, i32)>,
+    Path((event_id, inventory_id)): Path<(EventId, i32)>,
     Form(form): Form<ToggleForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;

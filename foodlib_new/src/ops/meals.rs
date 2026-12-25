@@ -6,6 +6,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
+use crate::types::domain_id::EventId;
 
 #[derive(Clone)]
 pub struct MealOps {
@@ -22,7 +23,7 @@ impl MealOps {
     /// `weight` is derived from `recipe_stats` (cheap). Price is not included —
     /// it requires the deep `event_ingredients` aggregate and should be fetched
     /// separately per meal via [`Self::get_meal_price`] (e.g. lazy-loaded over HTMX).
-    pub async fn get_event_meals(&self, event_id: i32) -> Result<Vec<Meal>> {
+    pub async fn get_event_meals(&self, event_id: EventId) -> Result<Vec<Meal>> {
         let meals = sqlx::query_as!(
             Meal,
             r#"
@@ -47,7 +48,7 @@ impl MealOps {
             WHERE event_meals.event_id = $1
             ORDER BY event_meals.start_time
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -126,7 +127,7 @@ impl MealOps {
     /// `event_ingredients`. The two views produce identical per-meal price sums
     /// (the prep-time-resolve join only shifts `buy_by`, not the cost) but the
     /// former avoids a ~2-3x recursive-view join cost on events with food preps.
-    pub async fn get_event_meal_prices(&self, event_id: i32) -> Result<Vec<(i32, BigDecimal)>> {
+    pub async fn get_event_meal_prices(&self, event_id: EventId) -> Result<Vec<(i32, BigDecimal)>> {
         let rows = sqlx::query!(
             r#"
             SELECT em.meal_id as "meal_id!", COALESCE(sum(ei.price), 0) as "price!"
@@ -135,7 +136,7 @@ impl MealOps {
             WHERE em.event_id = $1
             GROUP BY em.meal_id
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -231,7 +232,7 @@ impl MealOps {
                 INSERT INTO event_meals (event_id, recipe_id, place_id, start_time, end_time, energy_per_serving, servings, comment)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
             "#,
-            meal.event_id,
+            meal.event_id.get(),
             meal.recipe_id,
             meal.place_id,
             meal.start_time,
@@ -368,7 +369,7 @@ impl MealOps {
     /// Replaces all meals of an event. Every meal must belong to `event_id`.
     pub async fn update_event_meals(
         &self,
-        event_id: i32,
+        event_id: EventId,
         meals: impl Iterator<Item = NewMeal>,
     ) -> Result<()> {
         let meals: Vec<NewMeal> = meals.collect();
@@ -388,7 +389,7 @@ impl MealOps {
                     INSERT INTO event_meals (event_id, recipe_id, place_id, comment, energy_per_serving, servings, start_time, end_time)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 "#,
-                meal.event_id,
+                meal.event_id.get(),
                 meal.recipe_id,
                 meal.place_id,
                 meal.comment,
@@ -409,7 +410,7 @@ impl MealOps {
                 DELETE FROM event_meals
                 WHERE event_id = $1
             "#,
-            event_id,
+            event_id.get(),
         )
         .execute(&mut *transaction)
         .await?

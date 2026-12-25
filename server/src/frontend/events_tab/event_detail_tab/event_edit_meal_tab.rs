@@ -12,6 +12,7 @@ use foodlib_new::auth_context::AuthCtx;
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
+use foodlib_new::types::domain_id::EventId;
 
 pub(crate) fn event_edit_meal_router() -> axum::Router<MyAppState> {
     axum::Router::new()
@@ -82,7 +83,7 @@ impl MealForm {
 pub async fn delete_meal(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(i32, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, i32)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     ctx.assert_can_edit_meal(meal_id).await?;
@@ -93,7 +94,7 @@ pub async fn delete_meal(
 pub async fn duplicate_meal(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(i32, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, i32)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     ctx.assert_can_edit_meal(meal_id).await?;
@@ -105,7 +106,7 @@ pub async fn create_meal(
     foodlib: FoodLib,
     ctx: AuthCtx,
     state: State<MyAppState>,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
     Form(meal): Form<MealForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -130,7 +131,7 @@ pub async fn update_meal(
     foodlib: FoodLib,
     ctx: AuthCtx,
     state: State<MyAppState>,
-    Path((event_id, meal_id)): Path<(i32, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, i32)>,
     Form(meal): Form<MealForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -217,7 +218,7 @@ impl From<foodlib_new::entities::meal::Meal> for MealDraft {
 async fn new_meal_form(
     state: State<MyAppState>,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
     Query(prefill): Query<MealPrefill>,
 ) -> Result<Markup, Markup> {
     ctx.assert_can_edit_event(event_id)
@@ -229,7 +230,7 @@ async fn new_meal_form(
 async fn edit_meal_form(
     state: State<MyAppState>,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(i32, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, i32)>,
 ) -> Result<Markup, Markup> {
     ctx.assert_can_edit_event(event_id)
         .await
@@ -248,7 +249,7 @@ async fn edit_meal_form(
 /// `meal_id` is `None` while creating a meal, which decides where Save posts.
 async fn render_meal_form(
     state: &MyAppState,
-    event_id: i32,
+    event_id: EventId,
     meal_id: Option<i32>,
     meal: MealDraft,
 ) -> Result<Markup, Markup> {

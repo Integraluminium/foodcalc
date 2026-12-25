@@ -6,16 +6,17 @@ use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::{macros::time, OffsetDateTime};
+use crate::types::domain_id::EventId;
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_get_event_meals(pool: PgPool) {
     let ops = MealOps::new(Arc::new(pool));
 
-    let meals = ops.get_event_meals(1).await.unwrap();
+    let meals = ops.get_event_meals(EventId(1)).await.unwrap();
     assert_eq!(meals.len(), 1);
 
     let meal = &meals[0];
-    assert_eq!(meal.event_id, 1);
+    assert_eq!(meal.event_id, EventId(1));
     assert_eq!(meal.recipe_id, 1);
     assert_eq!(meal.name, "Simple Pasta");
     assert_eq!(meal.servings, 4);
@@ -26,7 +27,7 @@ async fn test_get_meal(pool: PgPool) {
     let ops = MealOps::new(Arc::new(pool));
 
     let meal = ops.get_meal(1).await.unwrap();
-    assert_eq!(meal.event_id, 1);
+    assert_eq!(meal.event_id, EventId(1));
     assert_eq!(meal.recipe_id, 1);
     assert_eq!(meal.name, "Simple Pasta");
     assert_eq!(meal.servings, 4);
@@ -78,7 +79,7 @@ async fn test_add_meal(pool: PgPool) {
     let end_time = start_time + time::Duration::minutes(60);
 
     ops.add_meal(NewMeal {
-        event_id: 2,
+        event_id: EventId(2),
         recipe_id: 3,
         place_id: 1,
         start_time,
@@ -90,12 +91,12 @@ async fn test_add_meal(pool: PgPool) {
     .await
     .unwrap();
 
-    let mut meals = ops.get_event_meals(2).await.unwrap();
+    let mut meals = ops.get_event_meals(EventId(2)).await.unwrap();
     assert_eq!(meals.len(), 2);
     meals.sort_unstable_by_key(|x| std::cmp::Reverse(x.meal_id));
 
     let new_meal = &meals[0];
-    assert_eq!(new_meal.event_id, 2);
+    assert_eq!(new_meal.event_id, EventId(2));
     assert_eq!(new_meal.recipe_id, 3);
     assert_eq!(new_meal.place_id, 1);
     assert_eq!(new_meal.energy, BigDecimal::from(1500));
@@ -151,7 +152,7 @@ async fn test_update_event_meals(pool: PgPool) {
     let end_time = start_time + time::Duration::minutes(30);
 
     let meals = vec![NewMeal {
-        event_id: 1,
+        event_id: EventId(1),
         recipe_id: 2,
         place_id: 1,
         start_time,
@@ -161,9 +162,9 @@ async fn test_update_event_meals(pool: PgPool) {
         comment: Some("Updated meal".to_string()),
     }];
 
-    ops.update_event_meals(1, meals.into_iter()).await.unwrap();
+    ops.update_event_meals(EventId(1), meals.into_iter()).await.unwrap();
 
-    let updated_meals = ops.get_event_meals(1).await.unwrap();
+    let updated_meals = ops.get_event_meals(EventId(1)).await.unwrap();
     assert_eq!(updated_meals.len(), 1);
 
     let updated_meal = &updated_meals[0];

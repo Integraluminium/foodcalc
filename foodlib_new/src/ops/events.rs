@@ -4,7 +4,7 @@ use bigdecimal::BigDecimal;
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{EventId, GroupId};
 
 /// Operations for managing events and their associated data
 pub struct EventOps {
@@ -37,7 +37,7 @@ impl EventOps {
     }
 
     /// Retrieves an event by ID
-    pub async fn get(&self, id: i32) -> Result<Event> {
+    pub async fn get(&self, id: EventId) -> Result<Event> {
         let record = sqlx::query_as!(
             Event,
             r#"
@@ -50,7 +50,7 @@ impl EventOps {
             FROM events 
             WHERE event_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -75,7 +75,7 @@ impl EventOps {
             event.name,
             event.comment,
             event.budget,
-            event.id
+            event.id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -88,11 +88,11 @@ impl EventOps {
     }
 
     /// Moves an event to a different group
-    pub async fn set_group(&self, event_id: i32, group_id: GroupId) -> Result<()> {
+    pub async fn set_group(&self, event_id: EventId, group_id: GroupId) -> Result<()> {
         sqlx::query!(
             r#"UPDATE events SET group_id = $1 WHERE event_id = $2"#,
             group_id.get(),
-            event_id
+            event_id.get()
         )
         .execute(&*self.pool)
         .await?;
@@ -100,32 +100,32 @@ impl EventOps {
     }
 
     /// Deletes an event and all associated data
-    pub async fn delete(&self, id: i32) -> Result<()> {
+    pub async fn delete(&self, id: EventId) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
         // Delete associated data first
-        sqlx::query!("DELETE FROM event_meals WHERE event_id = $1", id)
+        sqlx::query!("DELETE FROM event_meals WHERE event_id = $1", id.get())
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query!("DELETE FROM event_source_overrides WHERE event_id = $1", id)
+        sqlx::query!("DELETE FROM event_source_overrides WHERE event_id = $1", id.get())
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query!("DELETE FROM shopping_tours WHERE event_id = $1", id)
+        sqlx::query!("DELETE FROM shopping_tours WHERE event_id = $1", id.get())
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query!("DELETE FROM food_prep WHERE event_id = $1", id)
+        sqlx::query!("DELETE FROM food_prep WHERE event_id = $1", id.get())
             .execute(&mut *tx)
             .await?;
 
-        sqlx::query!("DELETE FROM event_inventories WHERE event_id = $1", id)
+        sqlx::query!("DELETE FROM event_inventories WHERE event_id = $1", id.get())
             .execute(&mut *tx)
             .await?;
 
         // Finally delete the event
-        let result = sqlx::query!("DELETE FROM events WHERE event_id = $1", id)
+        let result = sqlx::query!("DELETE FROM events WHERE event_id = $1", id.get())
             .execute(&mut *tx)
             .await?;
 
@@ -141,7 +141,7 @@ impl EventOps {
     }
 
     /// Duplicates an event, including all associated data
-    pub async fn duplicate(&self, id: i32, new_group_id: GroupId) -> Result<i32> {
+    pub async fn duplicate(&self, id: EventId, new_group_id: GroupId) -> Result<EventId> {
         let mut tx = self.pool.begin().await?;
 
         // Get the event details
@@ -157,7 +157,7 @@ impl EventOps {
             FROM events 
             WHERE event_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -191,7 +191,7 @@ impl EventOps {
                         INSERT INTO event_meals (event_id, recipe_id, place_id, start_time, end_time, energy_per_serving, servings, comment)
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                     "#,
-                    new_event.id,
+                    new_event.id.get(),
                     meal.recipe_id,
                     meal.place_id,
                     meal.start_time,
@@ -212,7 +212,7 @@ impl EventOps {
             FROM event_source_overrides
             WHERE event_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_all(&mut *tx)
         .await?;
@@ -223,7 +223,7 @@ impl EventOps {
                 INSERT INTO event_source_overrides (event_id, ingredient_source_id)
                 VALUES ($1, $2)
                 "#,
-                new_event.id,
+                new_event.id.get(),
                 source_override.source_id,
             )
             .execute(&mut *tx)
@@ -238,7 +238,7 @@ impl EventOps {
             FROM shopping_tours JOIN stores USING(store_id)
             WHERE event_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_all(&mut *tx)
         .await?;
@@ -249,7 +249,7 @@ impl EventOps {
                 INSERT INTO shopping_tours (event_id, tour_date, store_id)
                 VALUES ($1, $2, $3)
                 "#,
-                new_event.id,
+                new_event.id.get(),
                 tour.tour_date,
                 tour.store_id,
             )
@@ -265,7 +265,7 @@ impl EventOps {
             FROM food_prep
             WHERE event_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_all(&mut *tx)
         .await?;
@@ -276,7 +276,7 @@ impl EventOps {
                 INSERT INTO food_prep (event_id, recipe_id, prep_date, use_from, use_until)
                 VALUES ($1, $2, $3, $4, $5)
                 "#,
-                new_event.id,
+                new_event.id.get(),
                 prep.recipe_id,
                 prep.prep_date,
                 prep.use_from,
@@ -294,7 +294,7 @@ impl EventOps {
             FROM event_inventories
             WHERE event_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_all(&mut *tx)
         .await?;
@@ -305,7 +305,7 @@ impl EventOps {
                 INSERT INTO event_inventories (event_id, inventory_id)
                 VALUES ($1, $2)
                 "#,
-                new_event.id,
+                new_event.id.get(),
                 inventory.inventory_id,
             )
             .execute(&mut *tx)
@@ -375,7 +375,7 @@ impl EventOps {
             VALUES ($1, $2, $3)
             RETURNING tour_id as id, event_id, tour_date, store_id, (SELECT name FROM stores WHERE store_id = $3) as store_name
             "#,
-            tour.event_id,
+            tour.event_id.get(),
             tour.tour_date,
             tour.store_id,
         )
@@ -427,7 +427,7 @@ impl EventOps {
     }
 
     /// Gets all shopping tours for an event
-    pub async fn get_shopping_tours(&self, event_id: i32) -> Result<Vec<ShoppingTour>> {
+    pub async fn get_shopping_tours(&self, event_id: EventId) -> Result<Vec<ShoppingTour>> {
         let records = sqlx::query_as!(
             ShoppingTour,
             r#"
@@ -436,7 +436,7 @@ impl EventOps {
             WHERE event_id = $1
             ORDER BY tour_date
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -597,7 +597,7 @@ impl EventOps {
     }
 
     /// Gets all shopping list items for an event
-    pub async fn get_event_shopping_list(&self, event_id: i32) -> Result<Vec<ShoppingListItem>> {
+    pub async fn get_event_shopping_list(&self, event_id: EventId) -> Result<Vec<ShoppingListItem>> {
         let records = sqlx::query_as!(
             ShoppingListItem,
             r#"
@@ -615,7 +615,7 @@ impl EventOps {
             WHERE event_id = $1
             ORDER BY COALESCE(category, ''), ingredient
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -626,7 +626,7 @@ impl EventOps {
     /// Gets all ingredients for an event that don't have a shopping tour
     pub async fn get_ingredients_without_tour(
         &self,
-        event_id: i32,
+        event_id: EventId,
     ) -> Result<Vec<IngredientWithoutTour>> {
         let items = sqlx::query_as!(
             IngredientWithoutTour,
@@ -642,7 +642,7 @@ impl EventOps {
         GROUP BY event_id, ingredient_id, ingredient, store_id, sn.name
         ORDER BY ingredient
         "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await
@@ -653,7 +653,7 @@ impl EventOps {
 
     /// Adds a food preparation task
     pub async fn add_food_prep(&self, prep: NewFoodPrep) -> Result<FoodPrep> {
-        let record = sqlx::query_as!(
+        let record =    sqlx::query_as!(
             FoodPrep,
             r#"
             INSERT INTO food_prep (
@@ -662,13 +662,13 @@ impl EventOps {
             VALUES ($1, $2, $3, $4, $5)
             RETURNING 
                 prep_id as id,
-                event_id,
+                event_id as "event_id: EventId",
                 recipe_id,
                 prep_date,
                 use_from,
                 use_until
             "#,
-            prep.event_id,
+            prep.event_id.get(),
             prep.recipe_id,
             prep.prep_date,
             prep.use_from,
@@ -747,14 +747,14 @@ impl EventOps {
     /// meals — without a meal there is no anchor to shift from.
     pub async fn shift_event_times(
         &self,
-        event_id: i32,
+        event_id: EventId,
         new_first_meal_start: OffsetDateTime,
     ) -> Result<time::Duration> {
         let mut tx = self.pool.begin().await?;
 
         let earliest: Option<OffsetDateTime> = sqlx::query_scalar!(
             "SELECT MIN(start_time) FROM event_meals WHERE event_id = $1",
-            event_id,
+            event_id.get(),
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -772,7 +772,7 @@ impl EventOps {
         // no special-casing.
         sqlx::query!(
             "UPDATE event_meals SET start_time = start_time + $2, end_time = end_time + $2 WHERE event_id = $1",
-            event_id,
+            event_id.get(),
             delta as _,
         )
         .execute(&mut *tx)
@@ -780,7 +780,7 @@ impl EventOps {
 
         sqlx::query!(
             "UPDATE food_prep SET prep_date = prep_date + $2, use_from = use_from + $2, use_until = use_until + $2 WHERE event_id = $1",
-            event_id,
+            event_id.get(),
             delta as _,
         )
         .execute(&mut *tx)
@@ -788,7 +788,7 @@ impl EventOps {
 
         sqlx::query!(
             "UPDATE shopping_tours SET tour_date = tour_date + $2 WHERE event_id = $1",
-            event_id,
+            event_id.get(),
             delta as _,
         )
         .execute(&mut *tx)
@@ -815,7 +815,7 @@ impl EventOps {
     }
 
     /// Gets all food preparation tasks for an event
-    pub async fn get_food_prep_tasks(&self, event_id: i32) -> Result<Vec<FoodPrep>> {
+    pub async fn get_food_prep_tasks(&self, event_id: EventId) -> Result<Vec<FoodPrep>> {
         let records = sqlx::query_as!(
             FoodPrep,
             r#"
@@ -830,7 +830,7 @@ impl EventOps {
             WHERE event_id = $1
             ORDER BY prep_date
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -841,7 +841,7 @@ impl EventOps {
     /// Manages source overrides for an event
     pub async fn set_source_override(
         &self,
-        event_id: i32,
+        event_id: EventId,
         source_id: i32,
     ) -> Result<SourceOverride> {
         let record = sqlx::query_as!(
@@ -853,7 +853,7 @@ impl EventOps {
             SET event_id = $1
             RETURNING event_id, ingredient_source_id as source_id
             "#,
-            event_id,
+            event_id.get(),
             source_id,
         )
         .fetch_one(&*self.pool)
@@ -863,13 +863,13 @@ impl EventOps {
     }
 
     /// Removes a source override
-    pub async fn delete_source_override(&self, event_id: i32, source_id: i32) -> Result<()> {
+    pub async fn delete_source_override(&self, event_id: EventId, source_id: i32) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM event_source_overrides 
             WHERE event_id = $1 AND ingredient_source_id = $2
             "#,
-            event_id,
+            event_id.get(),
             source_id,
         )
         .execute(&*self.pool)
@@ -886,7 +886,7 @@ impl EventOps {
     }
 
     /// Gets all source overrides for an event with detailed information
-    pub async fn get_source_overrides(&self, event_id: i32) -> Result<Vec<SourceOverrideView>> {
+    pub async fn get_source_overrides(&self, event_id: EventId) -> Result<Vec<SourceOverrideView>> {
         let records = sqlx::query_as!(
             SourceOverrideView,
             r#"
@@ -904,7 +904,7 @@ impl EventOps {
             WHERE event_id = $1
             ORDER BY ingredients.name
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -913,7 +913,7 @@ impl EventOps {
     }
 
     /// Associates an inventory with an event
-    pub async fn add_inventory(&self, event_id: i32, inventory_id: i32) -> Result<EventInventory> {
+    pub async fn add_inventory(&self, event_id: EventId, inventory_id: i32) -> Result<EventInventory> {
         let record = sqlx::query_as!(
             EventInventory,
             r#"
@@ -921,7 +921,7 @@ impl EventOps {
             VALUES ($1, $2)
             RETURNING event_id, inventory_id
             "#,
-            event_id,
+            event_id.get(),
             inventory_id
         )
         .fetch_one(&*self.pool)
@@ -931,13 +931,13 @@ impl EventOps {
     }
 
     /// Removes an inventory association from an event
-    pub async fn remove_inventory(&self, event_id: i32, inventory_id: i32) -> Result<()> {
+    pub async fn remove_inventory(&self, event_id: EventId, inventory_id: i32) -> Result<()> {
         let result = sqlx::query!(
             r#"
             DELETE FROM event_inventories 
             WHERE event_id = $1 AND inventory_id = $2
             "#,
-            event_id,
+            event_id.get(),
             inventory_id
         )
         .execute(&*self.pool)
@@ -954,7 +954,7 @@ impl EventOps {
     }
 
     /// Gets all inventories associated with an event
-    pub async fn get_inventories(&self, event_id: i32) -> Result<Vec<EventInventory>> {
+    pub async fn get_inventories(&self, event_id: EventId) -> Result<Vec<EventInventory>> {
         let records = sqlx::query_as!(
             EventInventory,
             r#"
@@ -963,7 +963,7 @@ impl EventOps {
             WHERE event_id = $1
             ORDER BY inventory_id
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -972,14 +972,14 @@ impl EventOps {
     }
 
     /// Calculates the total cost for an event
-    pub async fn get_total_cost(&self, event_id: i32) -> Result<BigDecimal> {
+    pub async fn get_total_cost(&self, event_id: EventId) -> Result<BigDecimal> {
         let record = sqlx::query!(
             r#"
             SELECT COALESCE(SUM(price), 0) as "total!"
             FROM event_ingredients
             WHERE event_id = $1
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_one(&*self.pool)
         .await?;

@@ -7,6 +7,7 @@ use sqlx::PgPool;
 use std::collections::HashSet;
 use std::sync::Arc;
 use time::format_description;
+use crate::types::domain_id::EventId;
 
 pub struct RecipeInfo {
     pub name: String,
@@ -65,7 +66,7 @@ pub struct MealAllergenInfo {
 
 #[derive(Debug, Clone)]
 pub struct EventAllergenInfo {
-    pub event_id: i32,
+    pub event_id: EventId,
     pub event_name: String,
     pub meals: Vec<MealAllergenInfo>,
 }
@@ -115,7 +116,7 @@ impl ExportOps {
         // heavy aggregate computes but reading only `event_meals` + `recipe_stats`.
         let row = sqlx::query!(
             r#"
-            SELECT event_id, recipe_id, start_time, servings, energy_per_serving
+            SELECT event_id as "event_id: EventId", recipe_id, start_time, servings, energy_per_serving
             FROM event_meals
             WHERE meal_id = $1
             "#,
@@ -148,7 +149,7 @@ impl ExportOps {
     pub async fn fetch_food_prep_recipe(&self, prep_id: i32) -> Result<RecipeInfo> {
         let prep = sqlx::query_as!(
             crate::entities::event::FoodPrep,
-            "SELECT prep_id as id, event_id, recipe_id, prep_date, use_from, use_until FROM food_prep WHERE prep_id = $1",
+            r#"SELECT prep_id as id, event_id as "event_id: EventId", recipe_id, prep_date, use_from, use_until FROM food_prep WHERE prep_id = $1"#,
             prep_id
         )
         .fetch_optional(&*self.pool)
@@ -191,7 +192,7 @@ impl ExportOps {
     /// Build every recipe sheet for an event — one per meal plus one per food-prep
     /// task — sorted chronologically (preps by prep_date, meals by start_time) so a
     /// single combined PDF reads in kitchen-workflow order.
-    pub async fn fetch_event_combined(&self, event_id: i32) -> Result<Vec<RecipeInfo>> {
+    pub async fn fetch_event_combined(&self, event_id: EventId) -> Result<Vec<RecipeInfo>> {
         let format = format_description::parse("[day].[month].[year] [hour]:[minute]").unwrap();
 
         // (sort_key, RecipeInfo). sort_key is the OffsetDateTime driving the order.
@@ -423,7 +424,7 @@ impl ExportOps {
     /// instead of a query per meal/prep. Uses the same `[use_from, use_until]`
     /// window the shopping-tour views use (`resolved_prep_starts`:
     /// `use_from = COALESCE(use_from, prep_date)`).
-    async fn event_prep_windows(&self, event_id: i32) -> Result<PrepWindows> {
+    async fn event_prep_windows(&self, event_id: EventId) -> Result<PrepWindows> {
         let rows = sqlx::query!(
             r#"
             SELECT recipe_id,
@@ -432,7 +433,7 @@ impl ExportOps {
             FROM food_prep
             WHERE event_id = $1
             "#,
-            event_id,
+            event_id.get(),
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -449,7 +450,7 @@ impl ExportOps {
     /// combined export. Keyed by prep_id.
     async fn event_prep_weights(
         &self,
-        event_id: i32,
+        event_id: EventId,
     ) -> Result<std::collections::HashMap<i32, BigDecimal>> {
         let rows = sqlx::query!(
             r#"
@@ -459,7 +460,7 @@ impl ExportOps {
             WHERE fp.event_id = $1
             GROUP BY d.prep_id
             "#,
-            event_id,
+            event_id.get(),
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -471,7 +472,7 @@ impl ExportOps {
     /// each per prep). Returns prep_id -> [(meal recipe name, weight %)].
     async fn event_prep_allocations(
         &self,
-        event_id: i32,
+        event_id: EventId,
     ) -> Result<std::collections::HashMap<i32, Vec<(String, f64)>>> {
         let rows = sqlx::query!(
             r#"
@@ -488,7 +489,7 @@ impl ExportOps {
             WHERE pi.event_id = $1
             GROUP BY pi.prep_id, r.name
             "#,
-            event_id,
+            event_id.get(),
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -555,10 +556,10 @@ impl ExportOps {
 
     /// Fetch the allergen/dietary summary for every meal of an event, used to
     /// render dish labels and the event-wide allergen overview.
-    pub async fn fetch_event_allergens(&self, event_id: i32) -> Result<EventAllergenInfo> {
+    pub async fn fetch_event_allergens(&self, event_id: EventId) -> Result<EventAllergenInfo> {
         let event_name = sqlx::query_scalar!(
             r#"SELECT event_name FROM events WHERE event_id = $1"#,
-            event_id
+            event_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -582,7 +583,7 @@ impl ExportOps {
             WHERE em.event_id = $1
             ORDER BY em.start_time, r.name
             "#,
-            event_id
+            event_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;

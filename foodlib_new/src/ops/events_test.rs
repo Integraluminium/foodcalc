@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
 use time::macros::datetime;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{EventId, GroupId};
 
 #[sqlx::test(fixtures("minimal", "complex_events"))]
 async fn test_shopping_list_with_source_overrides(pool: PgPool) {
@@ -152,7 +152,7 @@ async fn test_current_or_upcoming_event(pool: PgPool) {
         .get_current_or_upcoming_event(during_festival)
         .await
         .unwrap();
-    assert_eq!(event.map(|e| e.id), Some(100));
+    assert_eq!(event.map(|e| e.id), Some(EventId(100)));
 
     // 2024-07-05: festival finished (ended 07-04), prep (101) not yet started
     // (07-07) → soonest upcoming wins over the far-off December events.
@@ -161,7 +161,7 @@ async fn test_current_or_upcoming_event(pool: PgPool) {
         .get_current_or_upcoming_event(between_events)
         .await
         .unwrap();
-    assert_eq!(event.map(|e| e.id), Some(101));
+    assert_eq!(event.map(|e| e.id), Some(EventId(101)));
 
     // After every scheduled event has finished → nothing to show. (The minimal
     // fixture's December events are also in the past by this date.)
@@ -174,8 +174,8 @@ async fn test_current_or_upcoming_event(pool: PgPool) {
         .get_past_events(datetime!(2024-07-09 00:00:00 UTC))
         .await
         .unwrap();
-    assert!(past.iter().any(|e| e.id == 100));
-    assert!(past.iter().any(|e| e.id == 101));
+    assert!(past.iter().any(|e| e.id == EventId(100)));
+    assert!(past.iter().any(|e| e.id == EventId(101)));
 }
 
 #[sqlx::test(fixtures("minimal", "complex_events"))]
@@ -192,7 +192,7 @@ async fn test_event_crud_operations(pool: PgPool) {
         })
         .await
         .unwrap();
-    assert!(event.id > 0);
+    assert!(event.id > EventId(0));
 
     // Read
     let fetched = ops.get(event.id).await.unwrap();
@@ -220,7 +220,7 @@ async fn test_event_crud_operations(pool: PgPool) {
 async fn test_shopping_tour_management(pool: PgPool) {
     let ops = EventOps::new(Arc::new(pool));
 
-    let event_id = 100; // Summer Festival
+    let event_id = EventId(100); // Summer Festival
 
     // Add new tour
     let tour = ops
@@ -257,21 +257,21 @@ async fn test_source_override_management(pool: PgPool) {
     let ops = EventOps::new(Arc::new(pool));
 
     // Add new override
-    let override_ = ops.set_source_override(101, 100).await.ok();
+    let override_ = ops.set_source_override(EventId(101), 100).await.ok();
     assert_eq!(
         override_,
         Some(SourceOverride {
-            event_id: 101,
+            event_id: EventId(101),
             source_id: 100
         })
     );
 
     // Get all overrides
-    let overrides = ops.get_source_overrides(101).await.unwrap();
+    let overrides = ops.get_source_overrides(EventId(101)).await.unwrap();
     assert!(overrides.iter().any(|o| o.source_id == 100));
 
     // Delete override
-    ops.delete_source_override(101, 100).await.unwrap();
-    let overrides = ops.get_source_overrides(101).await.unwrap();
+    ops.delete_source_override(EventId(101), 100).await.unwrap();
+    let overrides = ops.get_source_overrides(EventId(101)).await.unwrap();
     assert!(!overrides.iter().any(|o| o.source_id == 100));
 }

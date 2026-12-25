@@ -69,7 +69,7 @@ struct ShiftTimesForm {
 async fn handle_shift_times(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
     Form(form): Form<ShiftTimesForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -81,7 +81,7 @@ async fn handle_shift_times(
 async fn render_meal_prices(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
 ) -> MResponse {
     use bigdecimal::ToPrimitive;
     use std::collections::HashMap;
@@ -152,7 +152,7 @@ async fn render_meal_prices(
 pub async fn delete_override_dialog(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, source_id)): Path<(i32, i32)>,
+    Path((event_id, source_id)): Path<(EventId, i32)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     let overrides = foodlib.events().get_source_overrides(event_id).await?;
@@ -178,7 +178,7 @@ pub async fn delete_override_dialog(
 pub async fn delete_override(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, source_id)): Path<(i32, i32)>,
+    Path((event_id, source_id)): Path<(EventId, i32)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     foodlib
@@ -191,7 +191,7 @@ pub async fn delete_override(
 pub async fn delete_meal_dialog(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, meal_id)): Path<(i32, i32)>,
+    Path((event_id, meal_id)): Path<(EventId, i32)>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     let meal = foodlib.meals().get_meal(meal_id).await?;
@@ -265,7 +265,7 @@ pub async fn export_food_prep_pdf(
 pub async fn export_dish_labels_tent(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
 ) -> Result<([(axum::http::HeaderName, String); 2], Vec<u8>)> {
     ctx.assert_can_edit_event(event_id).await?;
     dish_labels_response(&state, event_id).await
@@ -273,7 +273,7 @@ pub async fn export_dish_labels_tent(
 
 async fn dish_labels_response(
     state: &MyAppState,
-    event_id: i32,
+    event_id: EventId,
 ) -> Result<([(axum::http::HeaderName, String); 2], Vec<u8>)> {
     let info = state.export().fetch_event_allergens(event_id).await?;
     let filename = format!("{}_dish_labels_tent", sanitize_filename(&info.event_name));
@@ -306,7 +306,7 @@ async fn dish_labels_response(
 pub async fn export_event_allergens(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
 ) -> Result<([(axum::http::HeaderName, String); 2], Vec<u8>)> {
     ctx.assert_can_edit_event(event_id).await?;
     let info = state.export().fetch_event_allergens(event_id).await?;
@@ -340,7 +340,7 @@ pub async fn export_event_allergens(
 pub async fn export_all_pdf(
     State(state): State<MyAppState>,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
 ) -> Result<([(axum::http::HeaderName, String); 2], Vec<u8>)> {
     ctx.assert_can_edit_event(event_id).await?;
     let event = state.events().get(event_id).await?;
@@ -386,7 +386,11 @@ fn sanitize_filename(s: &str) -> String {
         .collect()
 }
 
-pub async fn event_form(foodlib: FoodLib, ctx: AuthCtx, Path(event_id): Path<i32>) -> MResponse {
+pub async fn event_form(
+    foodlib: FoodLib,
+    ctx: AuthCtx,
+    Path(event_id): Path<EventId>,
+) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     let stores = foodlib.stores().list().await?;
     let overrides = foodlib.events().get_source_overrides(event_id).await?;
@@ -522,12 +526,12 @@ async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<i32>) -> MRespo
 
 use bigdecimal::BigDecimal;
 use std::collections::HashMap;
-use foodlib_new::types::domain_id::GroupId;
+use foodlib_new::types::domain_id::{EventId, GroupId};
 
 async fn render_ingredients_without_tours(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
     let mut uncovered_ingredients = foodlib
@@ -595,7 +599,7 @@ async fn render_ingredients_without_tours(
 
 pub async fn render_shopping_tours(
     foodlib: &FoodLib,
-    event_id: i32,
+    event_id: EventId,
     stores: &[foodlib_new::store::Store],
     default_date: time::OffsetDateTime,
 ) -> MResponse {
@@ -643,7 +647,7 @@ pub async fn render_shopping_tours(
 /// directly — no detail-page round-trip. Editing an existing tour still goes
 /// through the detail page (it carries the shopping-list + inventory UI).
 fn tour_add_row(
-    event_id: i32,
+    event_id: EventId,
     stores: &[foodlib_new::store::Store],
     default_date: time::OffsetDateTime,
 ) -> Markup {
@@ -701,7 +705,7 @@ struct EventForm {
 async fn update_event(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    event_id: Path<i32>,
+    event_id: Path<EventId>,
     event_data: Form<EventForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id.0).await?;
@@ -742,7 +746,7 @@ struct SourceData {
 async fn add_override(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
     Form(source): Form<SourceData>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -755,7 +759,7 @@ async fn add_override(
 async fn update_override(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, _source_id)): Path<(i32, i32)>,
+    Path((event_id, _source_id)): Path<(EventId, i32)>,
     Form(source): Form<SourceData>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
@@ -763,7 +767,7 @@ async fn update_override(
     render_meal_prices(foodlib, ctx, Path(event_id)).await
 }
 
-async fn set_override(foodlib: &FoodLib, event_id: i32, source: &SourceData) -> Result<()> {
+async fn set_override(foodlib: &FoodLib, event_id: EventId, source: &SourceData) -> Result<()> {
     let ingredient = foodlib
         .ingredients()
         .get_by_name(&source.ingredient)
@@ -783,7 +787,7 @@ async fn set_override(foodlib: &FoodLib, event_id: i32, source: &SourceData) -> 
 /// Renders an existing override row, or the empty add-row when
 /// `source_override` is `None`.
 fn format_event_source_override(
-    event_id: i32,
+    event_id: EventId,
     source_override: Option<&SourceOverrideView>,
     stores: &[foodlib_new::store::Store],
 ) -> Markup {
@@ -860,7 +864,7 @@ fn format_event_source_override(
 /// prepopulated via querystring, so the user can fill the remaining required
 /// fields (place, end_time, energy, comment) before saving.
 fn meal_add_row(
-    event_id: i32,
+    event_id: EventId,
     recipes: &[foodlib_new::recipe::Recipe],
     default_start: time::OffsetDateTime,
 ) -> Markup {
@@ -897,7 +901,7 @@ fn meal_add_row(
 /// Render meals grouped by `start_time`. `meals` is start_time-ordered, so
 /// each contiguous run sharing a start time is one group, preceded by a header
 /// row with the group's date/time and subtotal that also draws the divider.
-fn format_event_meal_groups(event_id: i32, meals: &[Meal]) -> Markup {
+fn format_event_meal_groups(event_id: EventId, meals: &[Meal]) -> Markup {
     html! {
         @for group in meals.chunk_by(|a, b| a.start_time == b.start_time) {
             (meal_group_header_row(group[0].start_time, group))
@@ -980,7 +984,7 @@ fn meal_group_header_row(start_time: time::OffsetDateTime, group: &[Meal]) -> Ma
     }
 }
 
-fn format_event_meal(event_id: i32, event_meal: &Meal) -> Markup {
+fn format_event_meal(event_id: EventId, event_meal: &Meal) -> Markup {
     let format = |label: &'static str, x, unit| html! { td data-label=(label) { (&format!("{:.3}{}", x, unit)) } };
     let comment = event_meal
         .comment

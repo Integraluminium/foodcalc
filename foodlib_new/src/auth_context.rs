@@ -8,7 +8,7 @@ use crate::auth::AuthSession;
 use crate::entities::user::User;
 use crate::error::{Error, Result};
 use crate::FoodLib;
-use crate::types::domain_id::GroupId;
+use crate::types::domain_id::{EventId, GroupId};
 
 /// Authenticated user together with the IDs of every group they belong to.
 ///
@@ -53,10 +53,10 @@ impl AuthCtx {
         self.assert_group(group_id)
     }
 
-    pub async fn assert_can_edit_event(&self, event_id: i32) -> Result<()> {
+    pub async fn assert_can_edit_event(&self, event_id: EventId) -> Result<()> {
         let group_id = sqlx::query_scalar!(
             r#"SELECT group_id as "group_id: GroupId" FROM events WHERE event_id = $1"#,
-            event_id
+            event_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?

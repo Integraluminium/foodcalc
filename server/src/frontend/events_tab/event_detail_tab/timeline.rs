@@ -31,7 +31,7 @@ use foodlib_new::auth_context::AuthCtx;
 use maud::{html, Markup};
 use serde::Deserialize;
 use time::{macros::format_description, Date, Duration, OffsetDateTime, PrimitiveDateTime, Time};
-
+use foodlib_new::types::domain_id::EventId;
 use crate::{frontend::MResponse, FoodLib, MyAppState};
 
 pub(crate) fn timeline_router() -> axum::Router<MyAppState> {
@@ -159,7 +159,7 @@ impl ItemKind {
 ///
 /// Food-prep rows only carry a `recipe_id`, so recipe names are resolved once
 /// via a single `recipes().list()` into a lookup map (avoids N queries).
-async fn collect_items(foodlib: &FoodLib, event_id: i32) -> foodlib_new::Result<Vec<TimelineItem>> {
+async fn collect_items(foodlib: &FoodLib, event_id: EventId) -> foodlib_new::Result<Vec<TimelineItem>> {
     let meals = foodlib.meals().get_event_meals(event_id).await?;
     let tours = foodlib.events().get_shopping_tours(event_id).await?;
     let preps = foodlib.events().get_food_prep_tasks(event_id).await?;
@@ -570,7 +570,7 @@ fn render_gridlines(bounds: WindowBounds) -> Markup {
 /// `event_id` and `day` (the bar's logical date) are emitted as `data-*` so the
 /// drag/resize JS can reconstruct the wall-clock timestamp and POST an update.
 /// Meal/tour/prep bars are made draggable; helper bars stay static.
-fn render_bar(item: &TimelineItem, bounds: WindowBounds, event_id: i32, day: Date) -> Markup {
+fn render_bar(item: &TimelineItem, bounds: WindowBounds, event_id: EventId, day: Date) -> Markup {
     let left = pct(hour_pos(item.start), bounds);
     let right = pct(end_hour_pos(item), bounds);
     let width = (right - left).max(1.5);
@@ -662,7 +662,7 @@ fn resize_handle(edge: &str) -> Markup {
 
 /// Render one lane (grid row): a relative track holding the gridlines plus the
 /// absolutely-positioned bars assigned to this lane.
-fn render_lane(lane: &[TimelineItem], bounds: WindowBounds, event_id: i32, day: Date) -> Markup {
+fn render_lane(lane: &[TimelineItem], bounds: WindowBounds, event_id: EventId, day: Date) -> Markup {
     html! {
         div class="relative h-7 w-full" {
             (render_gridlines(bounds))
@@ -674,7 +674,7 @@ fn render_lane(lane: &[TimelineItem], bounds: WindowBounds, event_id: i32, day: 
 }
 
 /// Render the whole timeline for one event.
-pub async fn timeline_view(foodlib: FoodLib, ctx: AuthCtx, Path(event_id): Path<i32>) -> MResponse {
+pub async fn timeline_view(foodlib: FoodLib, ctx: AuthCtx, Path(event_id): Path<EventId>) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
 
     let event = foodlib.events().get(event_id).await?;
@@ -844,7 +844,7 @@ fn to_stored(day: Date, minutes_since_day_start: i64) -> Option<OffsetDateTime> 
 async fn handle_move(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path(event_id): Path<i32>,
+    Path(event_id): Path<EventId>,
     Form(form): Form<MoveForm>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;

@@ -63,7 +63,7 @@ macro_rules! make_id {
 
 make_id!(UserId: i64);
 make_id!(GroupId: i32);
-// make_id!(EventId: i32);
+make_id!(EventId: i32);
 // make_id!(RecipeId: i32);
 // make_id!(RecipeStepId: i32);
 // make_id!(IngredientId: i32);
