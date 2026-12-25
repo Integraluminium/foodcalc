@@ -6,7 +6,7 @@ use pretty_assertions::assert_eq;
 use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
-use crate::types::domain_id::{GroupId, IngredientId, RecipeId};
+use crate::types::domain_id::{GroupId, IngredientId, RecipeId, UnitId};
 
 async fn create_test_recipe(ops: &RecipeOps) -> Recipe {
     ops.create(NewRecipe {
@@ -167,14 +167,14 @@ async fn test_recipe_ingredients(pool: PgPool) {
     assert_eq!(ingredients.len(), 1);
     assert_eq!(ingredients[0].ingredient_id, IngredientId(1)); // Pasta
     assert_eq!(ingredients[0].amount, BigDecimal::from(500)); // 500g
-    assert_eq!(ingredients[0].unit_id, 1); // grams
+    assert_eq!(ingredients[0].unit_id, UnitId(1)); // grams
 
     // Add new ingredient
     let new_ingredient = RecipeIngredient {
         recipe_id: RecipeId(1),
         ingredient_id: IngredientId(4), // Olive Oil
         amount: BigDecimal::from_str("2.0").unwrap(),
-        unit_id: 3, // mL
+        unit_id: UnitId(3), // mL
         name: None,
     };
 
@@ -258,14 +258,14 @@ async fn test_update_recipe_entries(pool: PgPool) {
             recipe_id: RecipeId(1),
             ingredient_id: IngredientId(1),              // Pasta
             amount: BigDecimal::from(400), // 400g
-            unit_id: 1,                    // grams
+            unit_id: UnitId(1),                    // grams
             name: None,
         },
         RecipeIngredient {
             recipe_id: RecipeId(1),
             ingredient_id: IngredientId(4),             // Olive Oil
             amount: BigDecimal::from(30), // 30mL
-            unit_id: 3,                   // milliliters
+            unit_id: UnitId(3),                   // milliliters
             name: None,
         },
     ];
@@ -304,12 +304,12 @@ async fn test_update_recipe_entries(pool: PgPool) {
     // Check pasta ingredient
     assert_eq!(ingredients[0].ingredient_id, IngredientId(1));
     assert_eq!(ingredients[0].amount, BigDecimal::from(400));
-    assert_eq!(ingredients[0].unit_id, 1);
+    assert_eq!(ingredients[0].unit_id, UnitId(1));
 
     // Check olive oil ingredient
     assert_eq!(ingredients[1].ingredient_id, IngredientId(4));
     assert_eq!(ingredients[1].amount, BigDecimal::from(30));
-    assert_eq!(ingredients[1].unit_id, 3);
+    assert_eq!(ingredients[1].unit_id, UnitId(3));
 
     // Verify meta recipes (direct relationships only)
     let meta_recipes = ops

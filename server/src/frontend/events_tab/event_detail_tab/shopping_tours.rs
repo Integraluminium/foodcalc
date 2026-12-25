@@ -13,7 +13,7 @@ use maud::{html, Markup};
 use num::{ToPrimitive, Zero};
 use serde::Deserialize;
 use time::{macros::format_description, OffsetDateTime};
-use foodlib_new::types::domain_id::{EventId, IngredientId};
+use foodlib_new::types::domain_id::{EventId, IngredientId, StoreId};
 use crate::{
     frontend::{events_tab::event_detail_tab, IResponse, MResponse},
     FoodLib, MyAppState,
@@ -40,7 +40,7 @@ pub(crate) fn shopping_tour_router() -> axum::Router<MyAppState> {
 struct TourForm {
     event_id: EventId,
     tour_id: Option<i32>,
-    store_id: i32,
+    store_id: StoreId,
     date: String,
 }
 
@@ -71,7 +71,7 @@ async fn edit_shopping_tour(
 }
 #[derive(Deserialize)]
 struct InlineTourForm {
-    store_id: i32,
+    store_id: StoreId,
     date: String,
 }
 

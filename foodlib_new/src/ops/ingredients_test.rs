@@ -3,7 +3,7 @@ use pretty_assertions::assert_eq;
 use std::str::FromStr;
 
 use crate::{entities::ingredient::*, error::Error, ops::ingredients::IngredientOps};
-use crate::types::domain_id::{GroupId, IngredientId};
+use crate::types::domain_id::{GroupId, IngredientId, StoreId, UnitId};
 
 #[sqlx::test(fixtures("../fixtures/minimal.sql"))]
 async fn test_create_ingredient(pool: sqlx::PgPool) {
@@ -88,9 +88,9 @@ async fn test_delete_ingredient(pool: sqlx::PgPool) {
     // Add some related records
     ops.add_source(NewIngredientSource {
         ingredient_id: ingredient.id,
-        store_id: 1,
+        store_id: StoreId(1),
         package_size: BigDecimal::from(1),
-        unit_id: 0,
+        unit_id: UnitId(0),
         price: BigDecimal::from(1),
         url: None,
         comment: None,
@@ -100,7 +100,7 @@ async fn test_delete_ingredient(pool: sqlx::PgPool) {
 
     ops.add_weight(IngredientWeight {
         ingredient_id: ingredient.id,
-        unit_id: 1,
+        unit_id: UnitId(1),
         weight: BigDecimal::from_str("0.001").unwrap(),
     })
     .await
@@ -133,9 +133,9 @@ async fn test_ingredient_sources(pool: sqlx::PgPool) {
     // Test adding source
     let source = NewIngredientSource {
         ingredient_id: IngredientId(1),
-        store_id: 1,
+        store_id: StoreId(1),
         package_size: BigDecimal::from(2),
-        unit_id: 0,
+        unit_id: UnitId(0),
         price: BigDecimal::from_str("5.99").unwrap(),
         url: Some("http://example.com".to_string()),
         comment: Some("Test source".to_string()),
@@ -168,7 +168,7 @@ async fn test_ingredient_weights(pool: sqlx::PgPool) {
 
     let weight = IngredientWeight {
         ingredient_id: IngredientId(1),
-        unit_id: 4, // pieces
+        unit_id: UnitId(4), // pieces
         weight: BigDecimal::from_str("0.1").unwrap(),
     };
 

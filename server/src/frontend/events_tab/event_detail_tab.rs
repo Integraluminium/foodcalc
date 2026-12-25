@@ -526,7 +526,7 @@ async fn ingredients_per_serving(foodlib: FoodLib, meal_id: Path<i32>) -> MRespo
 
 use bigdecimal::BigDecimal;
 use std::collections::HashMap;
-use foodlib_new::types::domain_id::{EventId, GroupId};
+use foodlib_new::types::domain_id::{EventId, GroupId, StoreId};
 
 async fn render_ingredients_without_tours(
     foodlib: FoodLib,
@@ -739,7 +739,7 @@ async fn update_event(
 #[derive(Deserialize, Debug)]
 struct SourceData {
     ingredient: String,
-    store_id: i32,
+    store_id: StoreId,
 }
 
 /// Adding a brand-new override must re-render the form so the new row appears.
@@ -791,7 +791,7 @@ fn format_event_source_override(
     source_override: Option<&SourceOverrideView>,
     stores: &[foodlib_new::store::Store],
 ) -> Markup {
-    let option = |store: &foodlib_new::store::Store, source_store: Option<i32>| match Some(store.id)
+    let option = |store: &foodlib_new::store::Store, source_store: Option<StoreId>| match Some(store.id)
         == source_store
     {
         false => html! {

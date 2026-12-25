@@ -6,9 +6,10 @@ use crate::{
     entities::unit::*,
     error::{Error, Result},
 };
+use crate::types::domain_id::UnitId;
 
 /// Kilograms (`unit_id = 0`). Ingredient source package sizes are entered in kg.
-pub const KILOGRAM_UNIT_ID: i32 = 0;
+pub const KILOGRAM_UNIT_ID: UnitId = UnitId(0);
 
 #[derive(Clone)]
 pub struct UnitOps {
@@ -36,7 +37,7 @@ impl UnitOps {
         Ok(row)
     }
 
-    pub async fn get(&self, id: i32) -> Result<Unit> {
+    pub async fn get(&self, id: UnitId) -> Result<Unit> {
         let row = sqlx::query_as!(
             Unit,
             r#"
@@ -44,7 +45,7 @@ impl UnitOps {
             FROM units 
             WHERE unit_id = $1
             "#,
-            id
+            id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -62,7 +63,7 @@ impl UnitOps {
             RETURNING unit_id as "id", name
             "#,
             unit.name,
-            unit.id
+            unit.id.get()
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -70,29 +71,29 @@ impl UnitOps {
         Ok(row)
     }
 
-    pub async fn delete(&self, id: i32) -> Result<()> {
+    pub async fn delete(&self, id: UnitId) -> Result<()> {
         let mut tx = self.pool.begin().await?;
 
         // Delete from base_conversions
         sqlx::query!(
             r#"DELETE FROM base_conversions WHERE from_unit = $1 OR to_unit = $1"#,
-            id
+            id.get()
         )
         .execute(&mut *tx)
         .await?;
 
         // Delete from weights
-        sqlx::query!(r#"DELETE FROM weights WHERE unit_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM weights WHERE unit_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
         // Delete from ingredient_sources
-        sqlx::query!(r#"DELETE FROM ingredient_sources WHERE unit_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM ingredient_sources WHERE unit_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
         // Finally delete the unit
-        sqlx::query!(r#"DELETE FROM units WHERE unit_id = $1"#, id)
+        sqlx::query!(r#"DELETE FROM units WHERE unit_id = $1"#, id.get())
             .execute(&mut *tx)
             .await?;
 
@@ -124,8 +125,8 @@ impl UnitOps {
             VALUES ($1, $2, $3, $4)
             RETURNING from_unit, to_unit, from_amount, to_amount
             "#,
-            conversion.from_unit,
-            conversion.to_unit,
+            conversion.from_unit.get(),
+            conversion.to_unit.get(),
             conversion.from_amount,
             conversion.to_amount,
         )
@@ -144,8 +145,8 @@ impl UnitOps {
             WHERE from_unit = $1 AND to_unit = $2
             RETURNING from_unit, to_unit, from_amount, to_amount
             "#,
-            conversion.from_unit,
-            conversion.to_unit,
+            conversion.from_unit.get(),
+            conversion.to_unit.get(),
             conversion.from_amount,
             conversion.to_amount,
         )
@@ -155,14 +156,14 @@ impl UnitOps {
         Ok(row)
     }
 
-    pub async fn delete_conversion(&self, from_unit: i32, to_unit: i32) -> Result<()> {
+    pub async fn delete_conversion(&self, from_unit: UnitId, to_unit: UnitId) -> Result<()> {
         sqlx::query!(
             r#"
             DELETE FROM base_conversions 
             WHERE from_unit = $1 AND to_unit = $2
             "#,
-            from_unit,
-            to_unit
+            from_unit.get(),
+            to_unit.get()
         )
         .execute(&*self.pool)
         .await?;
@@ -170,15 +171,15 @@ impl UnitOps {
         Ok(())
     }
 
-    pub async fn get_conversion(&self, from_unit: i32, to_unit: i32) -> Result<Option<BigDecimal>> {
+    pub async fn get_conversion(&self, from_unit: UnitId, to_unit: UnitId) -> Result<Option<BigDecimal>> {
         let row = sqlx::query!(
             r#"
             SELECT to_amount / from_amount as "conversion_factor!"
             FROM conversions 
             WHERE from_unit = $1 AND to_unit = $2
             "#,
-            from_unit,
-            to_unit
+            from_unit.get(),
+            to_unit.get()
         )
         .fetch_optional(&*self.pool)
         .await?;
@@ -203,8 +204,8 @@ impl UnitOps {
     pub async fn convert_unit(
         &self,
         amount: BigDecimal,
-        from_unit: i32,
-        to_unit: i32,
+        from_unit: UnitId,
+        to_unit: UnitId,
     ) -> Result<BigDecimal> {
         let conversion_factor = self.get_conversion(from_unit, to_unit).await?;
 

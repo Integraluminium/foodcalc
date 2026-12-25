@@ -280,9 +280,9 @@ impl IngredientOps {
                 comment
             "#,
             source.ingredient_id.get(),
-            source.store_id,
+            source.store_id.get(),
             source.package_size,
-            source.unit_id,
+            source.unit_id.get(),
             source.price,
             source.url,
             source.comment,
@@ -316,9 +316,9 @@ impl IngredientOps {
                 url,
                 comment
             "#,
-            source.store_id,
+            source.store_id.get(),
             source.package_size,
-            source.unit_id,
+            source.unit_id.get(),
             source.price,
             source.url,
             source.comment,
@@ -387,7 +387,7 @@ impl IngredientOps {
             RETURNING ingredient_id, unit_id, weight
             "#,
             weight.ingredient_id.get(),
-            weight.unit_id,
+            weight.unit_id.get(),
             weight.weight,
         )
         .fetch_one(&*self.pool)
@@ -407,7 +407,7 @@ impl IngredientOps {
             "#,
             weight.weight,
             weight.ingredient_id.get(),
-            weight.unit_id,
+            weight.unit_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;

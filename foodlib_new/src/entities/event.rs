@@ -1,7 +1,7 @@
 use bigdecimal::BigDecimal;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
-use crate::types::domain_id::{EventId, GroupId, IngredientId, RecipeId};
+use crate::types::domain_id::{EventId, GroupId, IngredientId, RecipeId, StoreId};
 
 /// A physical location/place where meals are served
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,7 +36,7 @@ pub struct ShoppingTour {
     pub id: i32,
     pub event_id: EventId,
     pub tour_date: OffsetDateTime,
-    pub store_id: i32,
+    pub store_id: StoreId,
     pub store_name: Option<String>,
 }
 
@@ -45,7 +45,7 @@ pub struct ShoppingTour {
 pub struct NewShoppingTour {
     pub event_id: EventId,
     pub tour_date: OffsetDateTime,
-    pub store_id: i32,
+    pub store_id: StoreId,
 }
 
 /// Food preparation task scheduled for an event
@@ -83,7 +83,7 @@ pub struct SourceOverrideView {
     pub ingredient_id: IngredientId,
     pub source_id: i32,
     pub ingredient_name: String,
-    pub store_id: i32,
+    pub store_id: StoreId,
     pub store_name: String,
 }
 

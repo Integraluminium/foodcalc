@@ -7,7 +7,7 @@ use bigdecimal::BigDecimal;
 use foodlib_new::auth::AuthBackend;
 use foodlib_new::auth_context::AuthCtx;
 use foodlib_new::ingredient::IngredientWithSource;
-use foodlib_new::types::domain_id::{GroupId, IngredientId};
+use foodlib_new::types::domain_id::{GroupId, IngredientId, StoreId};
 use foodlib_new::ops::units::KILOGRAM_UNIT_ID;
 use foodlib_new::user::User;
 use foodlib_new::{
@@ -126,7 +126,7 @@ pub async fn update_ingredient(
 
 #[derive(Deserialize, Clone, PartialEq)]
 struct SourceData {
-    store_id: i32,
+    store_id: StoreId,
     weight: BigDecimal,
     price: f64,
     url: Option<String>,

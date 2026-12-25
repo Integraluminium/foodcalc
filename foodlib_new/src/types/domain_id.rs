@@ -67,15 +67,15 @@ make_id!(EventId: i32);
 make_id!(RecipeId: i32);
 make_id!(RecipeStepId: i32);
 make_id!(IngredientId: i32);
-// make_id!(StoreId: i32);
-// make_id!(UnitId: i32);
+// make_id!(IngredientSourceId: i32);
+make_id!(StoreId: i32);
+make_id!(UnitId: i32);
 // make_id!(InventoryId: i32);
 // make_id!(PropertyId: i32);
 // make_id!(MealId: i32);
 // make_id!(PlaceId: i32);
 // make_id!(ShoppingTourId: i32);
 // make_id!(FoodPrepId: i32);
-// make_id!(IngredientSourceId: i32);
 // make_id!(AuditId: i64);
 
 #[cfg(test)]

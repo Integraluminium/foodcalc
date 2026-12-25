@@ -251,7 +251,7 @@ impl EventOps {
                 "#,
                 new_event.id.get(),
                 tour.tour_date,
-                tour.store_id,
+                tour.store_id.get(),
             )
             .execute(&mut *tx)
             .await?;
@@ -377,7 +377,7 @@ impl EventOps {
             "#,
             tour.event_id.get(),
             tour.tour_date,
-            tour.store_id,
+            tour.store_id.get(),
         )
         .fetch_one(&*self.pool)
         .await?;
@@ -397,7 +397,7 @@ impl EventOps {
             "#,
             tour.id,
             tour.tour_date,
-            tour.store_id,
+            tour.store_id.get(),
             tour.store_name,
         )
         .fetch_optional(&*self.pool)

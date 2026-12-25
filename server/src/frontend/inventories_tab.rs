@@ -15,7 +15,6 @@ use serde::Deserialize;
 use foodlib_new::types::domain_id::{GroupId, IngredientId};
 use super::MResponse;
 use crate::frontend::{icons, move_group};
-use crate::frontend::ingredients_tab::IngredientForm;
 use crate::MyAppState;
 
 pub(crate) fn inventories_router() -> axum::Router<MyAppState> {

@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::str::FromStr;
 use std::sync::Arc;
 use time::macros::datetime;
-use crate::types::domain_id::{EventId, GroupId, IngredientId};
+use crate::types::domain_id::{EventId, GroupId, IngredientId, StoreId};
 
 #[sqlx::test(fixtures("minimal", "complex_events"))]
 async fn test_shopping_list_with_source_overrides(pool: PgPool) {
@@ -227,7 +227,7 @@ async fn test_shopping_tour_management(pool: PgPool) {
         .add_shopping_tour(NewShoppingTour {
             event_id,
             tour_date: datetime!(2024-07-02 08:00:00 UTC),
-            store_id: 1,
+            store_id: StoreId(1),
         })
         .await
         .unwrap();
@@ -235,12 +235,12 @@ async fn test_shopping_tour_management(pool: PgPool) {
     // Update tour
     let updated = ops
         .update_shopping_tour(ShoppingTour {
-            store_id: 2, // Change to Farmers Market
+            store_id: StoreId(2), // Change to Farmers Market
             ..tour.clone()
         })
         .await
         .unwrap();
-    assert_eq!(updated.store_id, 2);
+    assert_eq!(updated.store_id, StoreId(2));
 
     // Get all tours
     let tours = ops.get_shopping_tours(event_id).await.unwrap();

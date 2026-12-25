@@ -205,7 +205,7 @@ impl RecipeOps {
             ingredient.recipe_id.get(),
             ingredient.ingredient_id.get(),
             ingredient.amount,
-            ingredient.unit_id,
+            ingredient.unit_id.get(),
         )
         .execute(&*self.pool)
         .await?;
@@ -226,7 +226,7 @@ impl RecipeOps {
             ingredient.recipe_id.get(),
             ingredient.ingredient_id.get(),
             ingredient.amount,
-            ingredient.unit_id,
+            ingredient.unit_id.get(),
         )
         .execute(&*self.pool)
         .await?;
@@ -618,7 +618,7 @@ impl RecipeOps {
                 recipe_id.get(),
                 ingredient.ingredient_id.get(),
                 ingredient.amount,
-                ingredient.unit_id,
+                ingredient.unit_id.get(),
             )
             .execute(&mut *tx)
             .await?;
