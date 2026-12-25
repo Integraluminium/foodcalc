@@ -209,7 +209,7 @@ pub async fn delete_meal_dialog(
 
 pub async fn export_recipe_pdf(
     State(state): State<MyAppState>,
-    Path(meal_id): Path<i32>,
+    Path(meal_id): Path<MealId>,
 ) -> Result<([(axum::http::HeaderName, String); 2], Vec<u8>)> {
     let recipe_info = state.export().fetch_meal_recipe(meal_id).await?;
     let title = recipe_info.name.to_owned();

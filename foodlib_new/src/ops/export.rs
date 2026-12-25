@@ -7,7 +7,7 @@ use sqlx::PgPool;
 use std::collections::HashSet;
 use std::sync::Arc;
 use time::format_description;
-use crate::types::domain_id::{EventId, FoodPrepId, RecipeId};
+use crate::types::domain_id::{EventId, FoodPrepId, MealId, RecipeId};
 
 pub struct RecipeInfo {
     pub name: String,
@@ -54,7 +54,7 @@ pub struct SubrecipeSection {
 /// Lighter-weight summary for dish labels and event overviews — just identity + allergens.
 #[derive(Debug, Clone)]
 pub struct MealAllergenInfo {
-    pub meal_id: i32,
+    pub meal_id: MealId,
     pub recipe_id: RecipeId,
     pub recipe_name: String,
     pub place: String,
@@ -108,7 +108,7 @@ impl ExportOps {
         Self { pool }
     }
 
-    pub async fn fetch_meal_recipe(&self, meal_id: i32) -> Result<RecipeInfo> {
+    pub async fn fetch_meal_recipe(&self, meal_id: MealId) -> Result<RecipeInfo> {
         // Avoid `MealOps::get_meal` which aggregates over `event_ingredients` (a deep
         // recursive view) — that query takes ~3 minutes on this DB. We only need
         // recipe_id, start_time, and a scaling weight; weight is derived from
@@ -120,7 +120,7 @@ impl ExportOps {
             FROM event_meals
             WHERE meal_id = $1
             "#,
-            meal_id
+            meal_id.get()
         )
         .fetch_optional(&*self.pool)
         .await?
@@ -571,7 +571,7 @@ impl ExportOps {
         let rows = sqlx::query!(
             r#"
             SELECT
-                em.meal_id as "meal_id!",
+                em.meal_id as "meal_id!: MealId",
                 em.recipe_id as "recipe_id: RecipeId",
                 r.name as recipe_name,
                 p.name as place,
