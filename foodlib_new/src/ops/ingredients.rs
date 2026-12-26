@@ -181,7 +181,7 @@ impl IngredientOps {
     }
 
     /// Lists ingredients whose group the user belongs to
-    pub async fn list_for_user(&self, user_id: i64) -> Result<Vec<Ingredient>> {
+    pub async fn list_for_user(&self, user_id: UserId) -> Result<Vec<Ingredient>> {
         let rows = sqlx::query_as!(
             Ingredient,
             r#"
@@ -192,7 +192,7 @@ impl IngredientOps {
             )
             ORDER BY name
             "#,
-            user_id
+            user_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
@@ -201,7 +201,7 @@ impl IngredientOps {
 
     pub async fn list_with_sources_for_user(
         &self,
-        user_id: i64,
+        user_id: UserId,
     ) -> Result<Vec<IngredientWithSource>> {
         let rows = sqlx::query_as!(
             IngredientWithSource,
@@ -215,7 +215,7 @@ impl IngredientOps {
             )
             ORDER BY name
             "#,
-            user_id
+            user_id.get()
         )
         .fetch_all(&*self.pool)
         .await?;
