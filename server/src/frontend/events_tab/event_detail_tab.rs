@@ -761,7 +761,7 @@ async fn add_override(
 async fn update_override(
     foodlib: FoodLib,
     ctx: AuthCtx,
-    Path((event_id, _source_id)): Path<(EventId, i32)>,
+    Path((event_id, _source_id)): Path<(EventId, IngredientSourceId)>,
     Form(source): Form<SourceData>,
 ) -> MResponse {
     ctx.assert_can_edit_event(event_id).await?;
