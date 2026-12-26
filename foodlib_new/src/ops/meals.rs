@@ -28,12 +28,12 @@ impl MealOps {
             Meal,
             r#"
             SELECT
-                event_meals.meal_id,
-                event_meals.event_id,
-                event_meals.recipe_id,
+                event_meals.meal_id as "meal_id: MealId",
+                event_meals.event_id as "event_id: EventId",
+                event_meals.recipe_id as "recipe_id: RecipeId",
                 recipes.name as "name!",
                 COALESCE(recipes.weighed_in, false) as "weighed_in!",
-                event_meals.place_id,
+                event_meals.place_id as "place_id: PlaceId",
                 places.name as "place!",
                 event_meals.start_time,
                 event_meals.end_time,
@@ -70,12 +70,12 @@ impl MealOps {
             Meal,
             r#"
             SELECT
-                event_meals.meal_id,
-                event_meals.event_id,
-                event_meals.recipe_id,
+                event_meals.meal_id as "meal_id: MealId",
+                event_meals.event_id as "event_id: EventId",
+                event_meals.recipe_id as "recipe_id: RecipeId",
                 recipes.name as "name!",
                 COALESCE(recipes.weighed_in, false) as "weighed_in!",
-                event_meals.place_id,
+                event_meals.place_id as "place_id: PlaceId",
                 places.name as "place!",
                 event_meals.start_time,
                 event_meals.end_time,
@@ -153,12 +153,12 @@ impl MealOps {
             Meal,
             r#"
             SELECT
-                event_meals.meal_id,
-                event_meals.event_id,
-                event_meals.recipe_id,
+                event_meals.meal_id as "meal_id: MealId",
+                event_meals.event_id as "event_id: EventId",
+                event_meals.recipe_id as "recipe_id: RecipeId",
                 recipes.name as "name!",
                 COALESCE(recipes.weighed_in, false) as "weighed_in!",
-                event_meals.place_id,
+                event_meals.place_id as "place_id: PlaceId",
                 places.name as "place!",
                 event_meals.start_time,
                 event_meals.end_time,
@@ -341,15 +341,15 @@ impl MealOps {
             MealIngredient,
             r#"
             SELECT
-                event_id as "event_id!",
-                recipe_id as "recipe_id!",
-                ingredient_id as "ingredient_id!",
+                event_id as "event_id!: EventId",
+                recipe_id as "recipe_id!: RecipeId",
+                ingredient_id as "ingredient_id!: IngredientId",
                 ingredient as "ingredient!",
                 coalesce(weight,0) as "weight!",
                 coalesce(energy, 0) as "energy!",
                 coalesce(price, 0) as "price!",
                 servings as "servings!",
-                meal_id as "meal_id!",
+                meal_id as "meal_id!: MealId",
                 subrecipe_hierarchy
             -- Non-recursive base view: identical per-meal weights/energy/prices
             -- (incl. event source overrides) but skips the expensive prep-time

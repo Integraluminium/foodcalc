@@ -151,9 +151,9 @@ impl ExportOps {
             crate::entities::event::FoodPrep,
             r#"
                 SELECT
-                    prep_id as id,
+                    prep_id as "id: FoodPrepId",
                     event_id as "event_id: EventId",
-                    recipe_id,
+                   recipe_id as "recipe_id: RecipeId",
                     prep_date,
                     use_from,
                     use_until FROM food_prep WHERE prep_id = $1

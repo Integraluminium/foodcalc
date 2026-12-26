@@ -126,7 +126,7 @@ impl UnitOps {
             r#"
             INSERT INTO base_conversions (from_unit, to_unit, from_amount, to_amount)
             VALUES ($1, $2, $3, $4)
-            RETURNING from_unit, to_unit, from_amount, to_amount
+            RETURNING from_unit as "from_unit: UnitId", to_unit as "to_unit: UnitId", from_amount as "from_amount", to_amount as "to_amount"
             "#,
             conversion.from_unit.get(),
             conversion.to_unit.get(),
@@ -146,7 +146,7 @@ impl UnitOps {
             UPDATE base_conversions
             SET from_amount = $3, to_amount = $4
             WHERE from_unit = $1 AND to_unit = $2
-            RETURNING from_unit, to_unit, from_amount, to_amount
+            RETURNING from_unit as "from_unit: UnitId", to_unit as "to_unit: UnitId", from_amount, to_amount
             "#,
             conversion.from_unit.get(),
             conversion.to_unit.get(),
@@ -198,7 +198,7 @@ impl UnitOps {
         let rows = sqlx::query_as!(
             ConversionRow,
             r#"
-            SELECT from_unit as "from_unit!", to_unit as "to_unit!", from_amount as "from_amount!", to_amount as "to_amount!" 
+            SELECT from_unit as "from_unit!: UnitId", to_unit as "to_unit!: UnitId", from_amount as "from_amount!", to_amount as "to_amount!"
             FROM conversions
             "#
         )
@@ -221,7 +221,8 @@ impl UnitOps {
             None => Err(Error::Validation {
                 message: format!(
                     "No conversion path found from unit {} to unit {}",
-                    from_unit, to_unit
+                    from_unit.get(),
+                    to_unit.get()
                 ),
             }),
         }

@@ -37,7 +37,7 @@ pub struct RecipeIngredient {
 pub struct RecipeStep {
     pub id: RecipeStepId,
     pub recipe_id: RecipeId,
-    pub order: f64,
+    pub order: f64, // TODO: use a proper ordering type instead of f64
     pub name: String,
     pub description: String,
     pub fixed_duration: PgInterval,  // duration in seconds

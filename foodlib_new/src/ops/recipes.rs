@@ -281,7 +281,7 @@ impl RecipeOps {
                 recipe_id as "recipe_id: RecipeId",
                 ingredient_id as "ingredient_id: IngredientId",
                 amount as "amount",
-                unit_id as "unit_id",
+                unit_id as "unit_id: UnitId",
                 name
             FROM recipe_ingredients JOIN ingredients USING(ingredient_id)
             WHERE recipe_id = $1

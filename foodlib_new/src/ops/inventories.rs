@@ -19,7 +19,7 @@ impl InventoryOps {
             r#"
             INSERT INTO inventories (name, group_id)
             VALUES ($1, $2)
-            RETURNING inventory_id as "id", name, group_id
+            RETURNING inventory_id as "id: InventoryId", name, group_id as "group_id: GroupId"
             "#,
             inventory.name,
             inventory.group_id.get(),
@@ -37,7 +37,7 @@ impl InventoryOps {
             UPDATE inventories
             SET name = $1
             WHERE inventory_id = $2
-            RETURNING inventory_id as "id", name, group_id
+            RETURNING inventory_id as "id: InventoryId", name, group_id as "group_id: GroupId"
             "#,
             inventory.name,
             inventory.id.get()
@@ -74,7 +74,7 @@ impl InventoryOps {
         let row = sqlx::query_as!(
             Inventory,
             r#"
-            SELECT inventory_id as "id", name, group_id
+            SELECT inventory_id as "id: InventoryId", name, group_id as "group_id: GroupId"
             FROM inventories
             WHERE inventory_id = $1
             "#,
@@ -90,7 +90,7 @@ impl InventoryOps {
         let rows = sqlx::query_as!(
             Inventory,
             r#"
-            SELECT inventory_id as "id", name, group_id
+            SELECT inventory_id as "id: InventoryId", name, group_id as "group_id: GroupId"
             FROM inventories
             ORDER BY name
             "#
@@ -167,7 +167,7 @@ impl InventoryOps {
         let rows = sqlx::query_as!(
             InventoryItemWithName,
             r#"
-            SELECT inventory_id, ingredient_id, amount, name
+            SELECT inventory_id as "inventory_id: InventoryId", ingredient_id as "ingredient_id: IngredientId", amount, name
             FROM inventory_ingredients JOIN ingredients USING(ingredient_id)
             WHERE inventory_id = $1
             "#,

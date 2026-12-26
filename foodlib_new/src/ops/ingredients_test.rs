@@ -139,7 +139,7 @@ async fn test_ingredient_sources(pool: sqlx::PgPool) {
         package_size: BigDecimal::from(2),
         unit_id: UnitId(0),
         price: BigDecimal::from_str("5.99").unwrap(),
-        url: Some("http://example.com".to_string()),
+        url: Some("https://example.com".to_string()),
         comment: Some("Test source".to_string()),
     };
 

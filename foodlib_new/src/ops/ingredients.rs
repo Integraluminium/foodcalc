@@ -1,6 +1,6 @@
 // foodlib_new/src/ops/ingredients.rs
 
-use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, UnitId};
+use crate::types::domain_id::{GroupId, IngredientId, IngredientSourceId, PropertyId, UnitId, RecipeId, UserId, StoreId};
 use crate::{entities::ingredient::*, error::Result, recipe::Recipe, Error};
 use sqlx::PgPool;
 use std::sync::Arc;
@@ -26,7 +26,7 @@ impl IngredientOps {
             r#"
             INSERT INTO ingredients (name, energy, comment, group_id)
             VALUES ($1, $2, $3, $4)
-            RETURNING ingredient_id as "id", name, energy, comment, group_id as "group_id: GroupId"
+            RETURNING ingredient_id as "id: IngredientId", name, energy, comment, group_id as "group_id: GroupId"
             "#,
             ingredient.name,
             ingredient.energy,
@@ -43,13 +43,13 @@ impl IngredientOps {
         let row = sqlx::query_as!(
             Ingredient,
             r#"
-            SELECT 
-                ingredient_id as "id", 
-                name, 
-                energy, 
+            SELECT
+                ingredient_id as "id: IngredientId",
+                name,
+                energy,
                 group_id as "group_id: GroupId",
-                comment 
-            FROM ingredients 
+                comment
+            FROM ingredients
             WHERE ingredient_id = $1
             "#,
             id.get()
@@ -64,13 +64,13 @@ impl IngredientOps {
         sqlx::query_as!(
             Ingredient,
             r#"
-            SELECT 
-                ingredient_id as "id", 
-                name, 
-                energy, 
+            SELECT
+                ingredient_id as "id: IngredientId",
+                name,
+                energy,
                 group_id as "group_id: GroupId",
-                comment 
-            FROM ingredients 
+                comment
+            FROM ingredients
             WHERE name = $1
             "#,
             name
@@ -88,7 +88,7 @@ impl IngredientOps {
             Recipe,
             r#"
             SELECT
-                recipe_id as "id",
+                recipe_id as "id: RecipeId",
                 name,
                 group_id as "group_id: GroupId",
                 comment,
@@ -111,7 +111,7 @@ impl IngredientOps {
             UPDATE ingredients
             SET name = $1, energy = $2, comment = $3
             WHERE ingredient_id = $4
-            RETURNING ingredient_id as "id", name, energy, comment, group_id as "group_id: GroupId"
+            RETURNING ingredient_id as "id: IngredientId", name, energy, comment, group_id as "group_id: GroupId"
             "#,
             ingredient.name,
             ingredient.energy,
@@ -185,7 +185,7 @@ impl IngredientOps {
         let rows = sqlx::query_as!(
             Ingredient,
             r#"
-            SELECT ingredient_id as "id", name, energy, group_id as "group_id: GroupId", comment
+            SELECT ingredient_id as "id: IngredientId", name, energy, group_id as "group_id: GroupId", comment
             FROM ingredients
             WHERE group_id IN (
                 SELECT group_id FROM user_groups WHERE user_id = $1
@@ -207,7 +207,7 @@ impl IngredientOps {
             IngredientWithSource,
             r#"
             SELECT
-                ingredient_id as "id", name, energy, group_id as "group_id: GroupId", comment,
+                ingredient_id as "id: IngredientId", name, energy, group_id as "group_id: GroupId", comment,
                 exists (select * from ingredient_sources as iss where iss.ingredient_id = ingredients.ingredient_id) as "has_sources!"
             FROM ingredients
             WHERE group_id IN (
@@ -226,10 +226,10 @@ impl IngredientOps {
         let rows = sqlx::query_as!(
             Ingredient,
             r#"
-            SELECT 
-                ingredient_id as "id", 
-                name, 
-                energy, 
+            SELECT
+                ingredient_id as "id: IngredientId",
+                name,
+                energy,
                 group_id as "group_id: GroupId",
                 comment 
             FROM ingredients 
@@ -246,10 +246,10 @@ impl IngredientOps {
         let rows = sqlx::query_as!(
             IngredientWithSource,
             r#"
-            SELECT 
-                ingredient_id as "id", 
-                name, 
-                energy, 
+            SELECT
+                ingredient_id as "id: IngredientId",
+                name,
+                energy,
                 group_id as "group_id: GroupId",
                 comment,
                 exists (select * from ingredient_sources as iss where iss.ingredient_id = ingredients.ingredient_id) as "has_sources!" 
@@ -272,12 +272,12 @@ impl IngredientOps {
                 ingredient_id, store_id, package_size, unit_id, price, url, comment
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7)
-            RETURNING 
-                ingredient_source_id as "id",
-                ingredient_id,
-                store_id,
+            RETURNING
+                ingredient_source_id as "id: IngredientSourceId",
+                ingredient_id as "ingredient_id: IngredientId",
+                store_id as "store_id: StoreId",
                 package_size,
-                unit_id,
+                unit_id as "unit_id: UnitId",
                 price,
                 url,
                 comment
@@ -309,12 +309,12 @@ impl IngredientOps {
                 url = $5,
                 comment = $6
             WHERE ingredient_source_id = $7
-            RETURNING 
-                ingredient_source_id as "id",
-                ingredient_id,
-                store_id,
+            RETURNING
+                ingredient_source_id as "id: IngredientSourceId",
+                ingredient_id as "ingredient_id: IngredientId",
+                store_id as "store_id: StoreId",
                 package_size,
-                unit_id,
+                unit_id as "unit_id: UnitId",
                 price,
                 url,
                 comment
@@ -360,12 +360,12 @@ impl IngredientOps {
         let rows = sqlx::query_as!(
             IngredientSource,
             r#"
-            SELECT 
-                ingredient_source_id as "id",
-                ingredient_id,
-                store_id,
+            SELECT
+                ingredient_source_id as "id: IngredientSourceId",
+                ingredient_id as "ingredient_id: IngredientId",
+                store_id as "store_id: StoreId",
                 package_size,
-                unit_id,
+                unit_id as "unit_id: UnitId",
                 price,
                 url,
                 comment
@@ -406,7 +406,7 @@ impl IngredientOps {
             UPDATE weights
             SET weight = $1
             WHERE ingredient_id = $2 AND unit_id = $3
-            RETURNING ingredient_id, unit_id, weight
+            RETURNING ingredient_id as "ingredient_id: IngredientId", unit_id as "unit_id: UnitId", weight
             "#,
             weight.weight,
             weight.ingredient_id.get(),
@@ -434,7 +434,7 @@ impl IngredientOps {
         let rows = sqlx::query_as!(
             IngredientWeight,
             r#"
-            SELECT ingredient_id, unit_id, weight
+            SELECT ingredient_id as "ingredient_id: IngredientId", unit_id as "unit_id: UnitId", weight
             FROM weights
             WHERE ingredient_id = $1
             "#,
@@ -453,7 +453,7 @@ impl IngredientOps {
             r#"
             INSERT INTO ingredient_properties (ingredient_id, property_id)
             VALUES ($1, $2)
-            RETURNING ingredient_id, property_id
+            RETURNING ingredient_id as "ingredient_id: IngredientId", property_id as "property_id: PropertyId"
             "#,
             property.ingredient_id.get(),
             property.property_id.get(),
@@ -490,7 +490,7 @@ impl IngredientOps {
         let rows = sqlx::query_as!(
             IngredientProperty,
             r#"
-            SELECT ingredient_id, property_id
+            SELECT ingredient_id as "ingredient_id: IngredientId", property_id as "property_id: PropertyId"
             FROM ingredient_properties
             WHERE ingredient_id = $1
             "#,
@@ -509,9 +509,9 @@ impl IngredientOps {
             r#"
             INSERT INTO metro_categories (ingredient_source_id, category)
             VALUES ($1, $2)
-            ON CONFLICT (ingredient_source_id) DO UPDATE 
+            ON CONFLICT (ingredient_source_id) DO UPDATE
             SET category = $2
-            RETURNING ingredient_source_id, category
+            RETURNING ingredient_source_id as "ingredient_source_id: IngredientSourceId", category
             "#,
             category.ingredient_source_id.get(),
             category.category,
@@ -529,7 +529,7 @@ impl IngredientOps {
         let row = sqlx::query_as!(
             IngredientCategory,
             r#"
-            SELECT ingredient_source_id, category
+            SELECT ingredient_source_id as "ingredient_source_id: IngredientSourceId", category
             FROM metro_categories
             WHERE ingredient_source_id = $1
             "#,
@@ -549,7 +549,7 @@ impl IngredientOps {
             Some(id) => sqlx::query_as!(
                 IngredientSource,
                 r#"
-                SELECT ingredient_source_id as "id", ingredient_id, store_id, package_size, unit_id, price, url, comment
+                SELECT ingredient_source_id as "id: IngredientSourceId", ingredient_id as "ingredient_id: IngredientId", store_id as "store_id: StoreId", package_size, unit_id as "unit_id: UnitId", price, url, comment
                 FROM ingredient_sources WHERE ingredient_id = $1 ORDER BY ingredient_source_id
                 "#,
                 id.get()
@@ -559,7 +559,15 @@ impl IngredientOps {
             None => sqlx::query_as!(
                 IngredientSource,
                 r#"
-                SELECT ingredient_source_id as "id", ingredient_id, store_id, package_size, unit_id, price, url, comment
+                SELECT
+                    ingredient_source_id as "id: IngredientSourceId",
+                    ingredient_id as "ingredient_id: IngredientId",
+                    store_id as "store_id: StoreId",
+                    package_size,
+                    unit_id as "unit_id: UnitId",
+                    price,
+                    url,
+                    comment
                 FROM ingredient_sources ORDER BY ingredient_id
                 "#,
             )

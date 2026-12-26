@@ -39,8 +39,8 @@ impl PropertyOps {
         let row = sqlx::query_as!(
             Property,
             r#"
-            SELECT property_id as "id", name
-            FROM food_properties 
+            SELECT property_id as "id: PropertyId", name
+            FROM food_properties
             WHERE property_id = $1
             "#,
             id.get()
@@ -55,8 +55,8 @@ impl PropertyOps {
         let row = sqlx::query_as!(
             Property,
             r#"
-            SELECT property_id as "id", name
-            FROM food_properties 
+            SELECT property_id as "id: PropertyId", name
+            FROM food_properties
             WHERE name = $1
             "#,
             name
@@ -74,7 +74,7 @@ impl PropertyOps {
             UPDATE food_properties
             SET name = $1
             WHERE property_id = $2
-            RETURNING property_id as "id", name
+            RETURNING property_id as "id: PropertyId", name
             "#,
             property.name,
             property.id.get()
@@ -91,7 +91,7 @@ impl PropertyOps {
         // First delete ingredient associations
         sqlx::query!(
             r#"
-            DELETE FROM ingredient_properties 
+            DELETE FROM ingredient_properties
             WHERE property_id = $1
             "#,
             id.get()
@@ -102,7 +102,7 @@ impl PropertyOps {
         // Then delete the property
         sqlx::query!(
             r#"
-            DELETE FROM food_properties 
+            DELETE FROM food_properties
             WHERE property_id = $1
             "#,
             id.get()
@@ -118,7 +118,7 @@ impl PropertyOps {
         let rows = sqlx::query_as!(
             Property,
             r#"
-            SELECT property_id as "id", name
+            SELECT property_id as "id: PropertyId", name
             FROM food_properties
             ORDER BY name
             "#,
@@ -187,7 +187,7 @@ impl PropertyOps {
         let properties = sqlx::query_as!(
             Property,
             r#"
-            SELECT fp.property_id as "id", fp.name
+            SELECT fp.property_id as "id: PropertyId", fp.name
             FROM ingredient_properties ip
             JOIN food_properties fp ON fp.property_id = ip.property_id
             WHERE ip.ingredient_id = $1
@@ -221,7 +221,7 @@ impl PropertyOps {
         let mut properties = sqlx::query_as!(
             Property,
             r#"
-            SELECT DISTINCT fp.property_id as "id", fp.name
+            SELECT DISTINCT fp.property_id as "id: PropertyId", fp.name
             FROM resolved_recipes r
             JOIN ingredient_properties ip ON ip.ingredient_id = r.ingredient_id
             JOIN food_properties fp ON fp.property_id = ip.property_id

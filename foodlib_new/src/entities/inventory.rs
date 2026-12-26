@@ -27,7 +27,7 @@ pub struct InventoryItem {
 pub struct InventoryItemWithName {
     pub inventory_id: InventoryId,
     pub ingredient_id: IngredientId,
-    pub amount: bigdecimal::BigDecimal,
+    pub amount: BigDecimal,
     pub name: String,
 }
 

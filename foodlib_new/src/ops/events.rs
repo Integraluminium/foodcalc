@@ -243,7 +243,7 @@ impl EventOps {
         let tours = sqlx::query_as!(
             ShoppingTour,
             r#"
-            SELECT tour_id as "id", event_id as "event_id: EventId", tour_date, store_id as "store_id: StoreId", name as store_name
+            SELECT tour_id as "id: ShoppingTourId", event_id as "event_id: EventId", tour_date, store_id as "store_id: StoreId", name as store_name
             FROM shopping_tours JOIN stores USING(store_id)
             WHERE event_id = $1
             "#,
@@ -270,7 +270,7 @@ impl EventOps {
         let preps = sqlx::query_as!(
             FoodPrep,
             r#"
-            SELECT prep_id as "id", event_id as "event_id: EventId", recipe_id as "recipe_id: RecipeId", prep_date, use_from, use_until
+            SELECT prep_id as "id: FoodPrepId", event_id as "event_id: EventId", recipe_id as "recipe_id: RecipeId", prep_date, use_from, use_until
             FROM food_prep
             WHERE event_id = $1
             "#,
@@ -299,7 +299,7 @@ impl EventOps {
         let inventories = sqlx::query_as!(
             EventInventory,
             r#"
-            SELECT event_id as "event_id: EventId", inventory_id as "inventory_id"
+            SELECT event_id as "event_id: EventId", inventory_id as "inventory_id: InventoryId"
             FROM event_inventories
             WHERE event_id = $1
             "#,
@@ -358,11 +358,11 @@ impl EventOps {
         let records = sqlx::query_as!(
             Event,
             r#"
-            SELECT 
-                event_id as id,
+            SELECT
+                event_id as "id: EventId",
                 event_name as name,
                 events.comment,
-                group_id,
+                group_id as "group_id: GroupId",
                 budget
             FROM events LEFT JOIN event_meals USING (event_id)
             GROUP BY event_id, event_name, events.comment, group_id, budget
@@ -382,12 +382,7 @@ impl EventOps {
             r#"
             INSERT INTO shopping_tours (event_id, tour_date, store_id)
             VALUES ($1, $2, $3)
-            RETURNING
-                tour_id as id,
-                event_id as "event_id: EventId",
-                tour_date,
-                store_id as "store_id: StoreId",
-                (SELECT name FROM stores WHERE store_id = $3) as store_name
+            RETURNING tour_id as "id: ShoppingTourId", event_id as "event_id: EventId", tour_date, store_id as "store_id: StoreId", (SELECT name FROM stores WHERE store_id = $3) as store_name
             "#,
             tour.event_id.get(),
             tour.tour_date,
@@ -408,7 +403,7 @@ impl EventOps {
             SET tour_date = $2, store_id = $3
             WHERE tour_id = $1
             RETURNING
-                tour_id as id,
+                tour_id as "id: ShoppingTourId",
                 event_id as "event_id: EventId",
                 tour_date,
                 store_id as "store_id: StoreId",
@@ -450,7 +445,7 @@ impl EventOps {
         let records = sqlx::query_as!(
             ShoppingTour,
             r#"
-            SELECT tour_id as id, event_id, tour_date, store_id, name as store_name
+            SELECT tour_id as "id: ShoppingTourId", event_id as "event_id: EventId", tour_date, store_id as "store_id: StoreId", name as store_name
             FROM shopping_tours JOIN stores USING(store_id)
             WHERE event_id = $1
             ORDER BY tour_date
@@ -468,7 +463,7 @@ impl EventOps {
         let records = sqlx::query_as!(
             ShoppingTour,
             r#"
-            SELECT tour_id as id, event_id, tour_date, store_id, name as store_name
+            SELECT tour_id as "id: ShoppingTourId", event_id as "event_id: EventId", tour_date, store_id as "store_id: StoreId", name as store_name
             FROM shopping_tours JOIN stores USING(store_id)
             WHERE tour_id = $1
             ORDER BY tour_date
@@ -596,10 +591,10 @@ impl EventOps {
         let records = sqlx::query_as!(
             ShoppingListItem,
             r#"
-            SELECT 
-                event_id as "event_id!",
+            SELECT
+                event_id as "event_id!: EventId",
                 event_name as "event_name!",
-                ingredient_id as "ingredient_id!",
+                ingredient_id as "ingredient_id!: IngredientId",
                 ingredient as "ingredient_name!",
                 weight as "weight!",
                 energy as "energy!",
@@ -626,15 +621,15 @@ impl EventOps {
         let records = sqlx::query_as!(
             ShoppingListItem,
             r#"
-            SELECT 
-                event_id as "event_id!",
+            SELECT
+                event_id as "event_id!: EventId",
                 event_name as "event_name!",
                 ingredient_id as "ingredient_id!: IngredientId",
                 ingredient as "ingredient_name!",
                 weight as "weight!",
                 energy as "energy!",
                 price,
-                tour_id as "tour_id!: ShoppingTourId",
+                tour_id as "tour_id: ShoppingTourId",
                 category
             FROM shopping_list
             WHERE event_id = $1
@@ -656,8 +651,8 @@ impl EventOps {
         let items = sqlx::query_as!(
             IngredientWithoutTour,
             r#"
-        SELECT 
-            ingredient_id as "ingredient_id!",
+        SELECT
+            ingredient_id as "ingredient_id!: IngredientId",
             ingredient as "ingredient_name!",
             sum(weight) as "weight",
             coalesce(sn.name, 'No Store') as "store_name!"
@@ -685,8 +680,8 @@ impl EventOps {
                 event_id, recipe_id, prep_date, use_from, use_until
             )
             VALUES ($1, $2, $3, $4, $5)
-            RETURNING 
-                prep_id as id,
+            RETURNING
+                prep_id as "id: FoodPrepId",
                 event_id as "event_id: EventId",
                 recipe_id as "recipe_id: RecipeId",
                 prep_date,
@@ -717,10 +712,10 @@ impl EventOps {
                 use_from = $4,
                 use_until = $5
             WHERE prep_id = $1
-            RETURNING 
-                prep_id as id,
-                event_id,
-                recipe_id,
+            RETURNING
+                prep_id as "id: FoodPrepId",
+                event_id as "event_id: EventId",
+                recipe_id as "recipe_id: RecipeId",
                 prep_date,
                 use_from,
                 use_until
@@ -745,9 +740,9 @@ impl EventOps {
             FoodPrep,
             r#"
             SELECT
-                prep_id as id,
-                event_id,
-                recipe_id,
+                prep_id as "id: FoodPrepId",
+                event_id as "event_id: EventId",
+                recipe_id as "recipe_id: RecipeId",
                 prep_date,
                 use_from,
                 use_until
@@ -844,10 +839,10 @@ impl EventOps {
         let records = sqlx::query_as!(
             FoodPrep,
             r#"
-            SELECT 
-                prep_id as id,
-                event_id,
-                recipe_id,
+            SELECT
+                prep_id as "id: FoodPrepId",
+                event_id as "event_id: EventId",
+                recipe_id as "recipe_id: RecipeId",
                 prep_date,
                 use_from,
                 use_until
@@ -876,7 +871,7 @@ impl EventOps {
             VALUES ($1, $2)
             ON CONFLICT (event_id, ingredient_source_id) DO UPDATE
             SET event_id = $1
-            RETURNING event_id, ingredient_source_id as source_id
+            RETURNING event_id as "event_id: EventId", ingredient_source_id as "source_id: IngredientSourceId"
             "#,
             event_id.get(),
             source_id.get(),
@@ -919,12 +914,12 @@ impl EventOps {
         let records = sqlx::query_as!(
             SourceOverrideView,
             r#"
-            SELECT 
-                event_id,
-                ingredient_id,
-                ingredient_sources.ingredient_source_id as source_id,
+            SELECT
+                event_id as "event_id: EventId",
+                ingredient_id as "ingredient_id: IngredientId",
+                ingredient_sources.ingredient_source_id as "source_id: IngredientSourceId",
                 ingredients.name as ingredient_name,
-                stores.store_id,
+                stores.store_id as "store_id: StoreId",
                 stores.name as store_name
             FROM event_source_overrides
             INNER JOIN ingredient_sources USING (ingredient_source_id)
@@ -997,7 +992,7 @@ impl EventOps {
         let records = sqlx::query_as!(
             EventInventory,
             r#"
-            SELECT event_id, inventory_id
+            SELECT event_id as "event_id: EventId", inventory_id as "inventory_id: InventoryId"
             FROM event_inventories
             WHERE event_id = $1
             ORDER BY inventory_id
@@ -1034,11 +1029,11 @@ impl EventOps {
             Event,
             r#"
             SELECT
-                e.event_id as id,
+                e.event_id as "id: EventId",
                 e.event_name as name,
                 e.comment,
-                e.group_id,
-                e.budget
+                e.group_id as "group_id: GroupId",
+                e.budget 
             FROM events e
             LEFT JOIN event_meals em ON e.event_id = em.event_id
             LEFT JOIN food_prep fp ON e.event_id = fp.event_id
