@@ -228,12 +228,13 @@ impl MealOps {
         Ok(())
     }
 
-    /// Add a new meal.
-    pub async fn add_meal(&self, meal: NewMeal) -> Result<()> {
-        sqlx::query!(
+    /// Add a new meal. Returns the new meal's id.
+    pub async fn add_meal(&self, meal: NewMeal) -> Result<MealId> {
+        let row = sqlx::query!(
             r#"
                 INSERT INTO event_meals (event_id, recipe_id, place_id, start_time, end_time, energy_per_serving, servings, comment)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                RETURNING meal_id as "meal_id: MealId"
             "#,
             meal.event_id.get(),
             meal.recipe_id.get(),
@@ -244,11 +245,10 @@ impl MealOps {
             meal.servings,
             meal.comment,
         )
-        .execute(&*self.pool)
-        .await?
-        .rows_affected();
+            .fetch_one(&*self.pool)
+            .await?;
 
-        Ok(())
+        Ok(row.meal_id)
     }
 
     /// Duplicate a single meal within its own event.
